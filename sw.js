@@ -1,6 +1,6 @@
 // Network first, cache as fallback: a deploy shows up on the next load,
 // and the app still opens with no connection.
-const CACHE = 'huddle-v7';
+const CACHE = 'huddle-v8';
 const SHELL = ['./', 'index.html', 'engine.js', 'app.js', 'data.js', 'broadcast.js', 'scorebook.js', 'cards.js', 'arcade.js', 'filmroom.js', 'trivia.js', 'game.js', 'backup.js', 'settings.js', 'music.js', 'nav.js', 'sounds.js', 'sounds/airhorn.wav', 'sounds/bed.wav', 'sounds/boo.wav', 'sounds/boom.wav', 'sounds/cannon.wav', 'sounds/catch.wav', 'sounds/charge.wav', 'sounds/cheer.wav', 'sounds/clap.wav', 'sounds/drumline.wav', 'sounds/drumroll.wav', 'sounds/kick.wav', 'sounds/ooh.wav', 'sounds/pop.wav', 'sounds/roar.wav', 'sounds/sparkle.wav', 'sounds/tackle.wav', 'sounds/whistle.wav', 'sounds/whoosh.wav', 'manifest.webmanifest', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => {

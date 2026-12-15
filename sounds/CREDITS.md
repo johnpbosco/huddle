@@ -72,9 +72,9 @@ The short brass fanfare on the epic and legendary card reveals is synthesized in
 These play quietly under the app and follow the kickoff music choice in Settings. They are shipped
 as downloaded (unmodified MP3s); the app only sets their volume and where each loop restarts.
 
-- **music/prime.mp3** (Prime Time) - "Feel Good Rock" - Jason Shaw (audionautix.com) - https://commons.wikimedia.org/wiki/File:Audionautix-com-ccby-feelgoodrock.mp3 - CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
-  - Credit, as required: "Feel Good Rock" by Jason Shaw. Music by audionautix.com. Licensed under Creative Commons Attribution 3.0.
-- **music/kickoff.mp3** (Sunday Kickoff) - "Heroic Age" - Kevin MacLeod (incompetech.com) - https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100848 - CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)
-  - Credit, as required: "Heroic Age" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/
-- **music/highlight.mp3** (Highlight Show) - "Groovy Baby" - Jason Shaw (audionautix.com) - https://commons.wikimedia.org/wiki/File:Audionautix-com-ccby-groovybaby.mp3 - CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
-  - Credit, as required: "Groovy Baby" by Jason Shaw. Music by audionautix.com. Licensed under Creative Commons Attribution 3.0.
+- **music/prime.mp3** (Prime Time) - "Sports Action" - Jason Shaw (audionautix.com) - https://commons.wikimedia.org/wiki/File:Audionautix-com-ccby-sportsaction.mp3 - CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+  - Credit, as required: "Sports Action" by Jason Shaw. Music by audionautix.com. Licensed under Creative Commons Attribution 3.0.
+- **music/kickoff.mp3** (Sunday Kickoff) - "Volatile Reaction" - Kevin MacLeod (incompetech.com) - https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400039 - CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)
+  - Credit, as required: "Volatile Reaction" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/
+- **music/highlight.mp3** (Highlight Show) - "Mistake the Getaway" - Kevin MacLeod (incompetech.com) - https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100699 - CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)
+  - Credit, as required: "Mistake the Getaway" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/

@@ -14,18 +14,19 @@ if(!window.HUD)return;
 const H=window.HUD;
 const BASE=(()=>{try{const s=document.currentScript;if(s&&s.src)return new URL('music/',s.src).href}catch(e){}return 'music/'})();
 
-/* lvl evens out the loudness (measured RMS: prime -10.5, kickoff -17.6, highlight -12.2 dBFS);
-   end is where the music stops before the silent tail, so the loop does not sit in silence */
+/* lvl evens out the loudness (measured RMS from start to end: prime -10.1, kickoff -9.9, highlight -18.6 dBFS);
+   start skips any lead-in (prime has a 3 s riser); end is where the music stops before the decaying tail,
+   so the loop does not sit in silence */
 const TRACKS={
- prime:{file:'prime.mp3',title:'Feel Good Rock',artist:'Jason Shaw',lvl:.45,start:.4,end:129.8,
-  src:'https://commons.wikimedia.org/wiki/File:Audionautix-com-ccby-feelgoodrock.mp3',license:'CC BY 3.0',lurl:'https://creativecommons.org/licenses/by/3.0/',
-  credit:'"Feel Good Rock" by Jason Shaw. Music by audionautix.com. Licensed under Creative Commons Attribution 3.0.'},
- kickoff:{file:'kickoff.mp3',title:'Heroic Age',artist:'Kevin MacLeod',lvl:1,start:.9,end:91.2,
-  src:'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100848',license:'CC BY 4.0',lurl:'http://creativecommons.org/licenses/by/4.0/',
-  credit:'"Heroic Age" Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0 License. http://creativecommons.org/licenses/by/4.0/'},
- highlight:{file:'highlight.mp3',title:'Groovy Baby',artist:'Jason Shaw',lvl:.55,start:.25,end:147.0,
-  src:'https://commons.wikimedia.org/wiki/File:Audionautix-com-ccby-groovybaby.mp3',license:'CC BY 3.0',lurl:'https://creativecommons.org/licenses/by/3.0/',
-  credit:'"Groovy Baby" by Jason Shaw. Music by audionautix.com. Licensed under Creative Commons Attribution 3.0.'}};
+ prime:{file:'prime.mp3',title:'Sports Action',artist:'Jason Shaw',lvl:.38,start:3.0,end:110.38,
+  src:'https://commons.wikimedia.org/wiki/File:Audionautix-com-ccby-sportsaction.mp3',license:'CC BY 3.0',lurl:'https://creativecommons.org/licenses/by/3.0/',
+  credit:'"Sports Action" by Jason Shaw. Music by audionautix.com. Licensed under Creative Commons Attribution 3.0.'},
+ kickoff:{file:'kickoff.mp3',title:'Volatile Reaction',artist:'Kevin MacLeod',lvl:.37,start:.05,end:160.75,
+  src:'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400039',license:'CC BY 4.0',lurl:'http://creativecommons.org/licenses/by/4.0/',
+  credit:'"Volatile Reaction" Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0 License. http://creativecommons.org/licenses/by/4.0/'},
+ highlight:{file:'highlight.mp3',title:'Mistake the Getaway',artist:'Kevin MacLeod',lvl:1,start:.05,end:117.8,
+  src:'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100699',license:'CC BY 4.0',lurl:'http://creativecommons.org/licenses/by/4.0/',
+  credit:'"Mistake the Getaway" Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0 License. http://creativecommons.org/licenses/by/4.0/'}};
 const NAMES={prime:'Prime Time',kickoff:'Sunday Kickoff',highlight:'Highlight Show'};
 const DUCK=.25,XFADE=2.2;
 
