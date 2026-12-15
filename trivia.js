@@ -51,7 +51,8 @@ const farColors=(r,t,n)=>{const far=ALLT.filter(u=>u!=t&&pairD(t,u)>170);return 
 /* ---------- the bank ---------- */
 const CATS=[
  ['teams','Teams','#4f8cff'],['rules','Rules & Scoring','#ffb020'],['pos','Positions','#2ec4b6'],['off','Offense','#69be28'],
- ['def','Defense','#e05d5d'],['pen','Penalties & Refs','#f2d03b'],['coach','Coach Smarts','#b07cff'],['my','My Team','#ff7a3d']];
+ ['def','Defense','#e05d5d'],['pen','Penalties & Refs','#f2d03b'],['coach','Coach Smarts','#b07cff'],
+ ['nfl','NFL Records','#e0b43a'],['trec','Team Records','#5fa8d3'],['my','My Team','#ff7a3d']];
 const CATL=Object.fromEntries(CATS.map(c=>[c[0],c[1]])),CATC=Object.fromEntries(CATS.map(c=>[c[0],c[2]]));
 
 /* hand-written: [question, [right, wrong, wrong(, wrong)], why] or [statement, true|false, why] */
@@ -352,6 +353,247 @@ let BANK=[],BYID={},BUILT_FOR=-1;
 function add(cat,id,q,a,why,x){const o={id,cat,q,a,why};if(x)Object.assign(o,x);BANK.push(o)}
 function tf(cat,id,s,truth,why,x){add(cat,id,s,truth?['True','False']:['False','True'],why,Object.assign({tf:1},x||{}))}
 
+/* ==== records (generated block) ==== */
+/* ---------- records: every fact checked on the web 2026-12-15, source beside it (SRC) ----------
+   A record an active player could still change this season is asked "through the 2025 season" or left out. */
+const SRC={
+ rushC:'https://en.wikipedia.org/wiki/List_of_National_Football_League_career_rushing_yards_leaders',
+ passC:'https://en.wikipedia.org/wiki/List_of_National_Football_League_career_passing_yards_leaders',
+ ptdC:'https://en.wikipedia.org/wiki/List_of_National_Football_League_career_passing_touchdowns_leaders',
+ recC:'https://en.wikipedia.org/wiki/List_of_National_Football_League_career_receiving_yards_leaders',
+ rcpC:'https://en.wikipedia.org/wiki/List_of_National_Football_League_career_receptions_leaders',
+ rtdC:'https://en.wikipedia.org/wiki/List_of_National_Football_League_career_receiving_touchdowns_leaders',
+ rutdC:'https://en.wikipedia.org/wiki/List_of_National_Football_League_career_rushing_touchdowns_leaders',
+ tdC:'https://www.statmuse.com/nfl/ask/most-career-touchdowns-nfl',
+ sackC:'https://en.wikipedia.org/wiki/List_of_National_Football_League_career_sacks_leaders',
+ intC:'https://en.wikipedia.org/wiki/List_of_National_Football_League_career_interceptions_leaders',
+ ptsC:'https://en.wikipedia.org/wiki/List_of_National_Football_League_career_scoring_leaders',
+ fgC:'https://www.statmuse.com/nfl/ask/most-career-field-goals-made-nfl',
+ gpC:'https://www.statmuse.com/nfl/ask/players-most-nfl-games',
+ ind:'https://en.wikipedia.org/wiki/List_of_National_Football_League_records_(individual)',
+ rushS:'https://www.statmuse.com/nfl/ask/most-rushing-yards-in-a-season',
+ passS:'https://www.statmuse.com/nfl/ask/most-passing-yards-in-a-season',
+ ptdS:'https://www.statmuse.com/nfl/ask/most-passing-touchdowns-in-a-season',
+ recS:'https://www.statmuse.com/nfl/ask/most-receiving-yards-in-a-season',
+ rcpS:'https://www.statmuse.com/nfl/ask/most-receptions-in-a-season',
+ sackS:'https://www.nfl.com/news/browns-de-myles-garrett-reaches-23-sacks-sets-new-nfl-single-season-record',
+ ptsS:'https://www.statmuse.com/nfl/ask/most-points-scored-by-a-team-in-a-season',
+ sb:'https://en.wikipedia.org/wiki/List_of_Super_Bowl_champions',
+ sbRec:'https://en.wikipedia.org/wiki/List_of_Super_Bowl_records',
+ sbMvp:'https://en.wikipedia.org/wiki/Super_Bowl_Most_Valuable_Player',
+ apMvp:'https://en.wikipedia.org/wiki/AP_NFL_Most_Valuable_Player',
+ k2000:'https://en.wikipedia.org/wiki/2,000-yard_club',
+ d72:'https://en.wikipedia.org/wiki/1972_Miami_Dolphins_season',
+ p5000:'https://en.wikipedia.org/wiki/List_of_NFL_quarterbacks_with_5,000_passing_yards_in_a_season',
+ bill:'https://www.guinnessworldrecords.com/world-records/461186-most-super-bowl-wins-by-a-head-coach',
+ coach:'https://en.wikipedia.org/wiki/List_of_National_Football_League_head_coach_wins_leaders',
+ lomb:'https://en.wikipedia.org/wiki/Vince_Lombardi_Trophy',
+ hof:'https://en.wikipedia.org/wiki/Pro_Football_Hall_of_Fame',
+ fgL:'https://www.nfl.com/news/jaguars-cam-little-doesn-t-believe-his-68-yard-record-will-be-broken',
+ sb48:'https://en.wikipedia.org/wiki/Super_Bowl_XLVIII',
+ sb60:'https://en.wikipedia.org/wiki/Super_Bowl_LX',
+ d84:'https://en.wikipedia.org/wiki/1984_Los_Angeles_Rams_season',
+ sb3:'https://en.wikipedia.org/wiki/Super_Bowl_III',
+ krause:'https://en.wikipedia.org/wiki/Paul_Krause',
+ rushL:'https://www.pro-football-reference.com/leaders/rush_yds_single_season.htm',
+ kupp:'https://www.espn.com/nfl/story/_/id/33002957/the-nfl-single-season-receiving-yards-leaders-1-10'};
+/* [question, [right, wrong...], why, source] or [statement, true|false, why, source] */
+const NFLREC=[
+ /* career leaders: who */
+ ['Who has the most rushing yards in NFL history?',['Emmitt Smith','Walter Payton','Barry Sanders','Adrian Peterson'],'Emmitt Smith ran for 18,355 yards. That\'s more than 10 miles!','rushC'],
+ ['Who has the most passing yards in NFL history?',['Tom Brady','Drew Brees','Peyton Manning','Brett Favre'],'Tom Brady threw for 89,214 yards. That\'s more than 50 miles!','passC'],
+ ['Who threw the most touchdown passes in NFL history?',['Tom Brady','Drew Brees','Peyton Manning','Brett Favre'],'Tom Brady threw 649 touchdown passes.','ptdC'],
+ ['Who has the most receiving yards in NFL history?',['Jerry Rice','Larry Fitzgerald','Terrell Owens','Randy Moss'],'Jerry Rice caught passes for 22,895 yards. That\'s 13 miles!','recC'],
+ ['Who caught the most passes in NFL history?',['Jerry Rice','Larry Fitzgerald','Tony Gonzalez','Jason Witten'],'Jerry Rice made 1,549 catches.','rcpC'],
+ ['Who caught the most touchdown passes in NFL history?',['Jerry Rice','Randy Moss','Terrell Owens','Cris Carter'],'Jerry Rice caught 197 touchdown passes.','rtdC'],
+ ['Who scored the most touchdowns in NFL history?',['Jerry Rice','Emmitt Smith','LaDainian Tomlinson','Randy Moss'],'Jerry Rice scored 208 touchdowns.','tdC'],
+ ['Who ran for the most touchdowns in NFL history?',['Emmitt Smith','LaDainian Tomlinson','Marcus Allen','Adrian Peterson'],'Emmitt Smith ran for 164 touchdowns.','rutdC'],
+ ['Who has the most sacks in NFL history?',['Bruce Smith','Reggie White','Kevin Greene','Julius Peppers'],'Bruce Smith had 200 sacks. Sacks have been an official stat since 1982.','sackC'],
+ ['Who has the most interceptions in NFL history?',['Paul Krause','Emlen Tunnell','Rod Woodson','Ed Reed'],'Paul Krause picked off 81 passes.','intC'],
+ ['Who has scored the most points in NFL history?',['Adam Vinatieri','Emmitt Smith','Jerry Rice','Tom Brady'],'Kicker Adam Vinatieri scored 2,673 points, one kick at a time!','ptsC'],
+ ['Which kicker has scored the most points in NFL history?',['Adam Vinatieri','Morten Andersen','Gary Anderson','Jason Hanson'],'Adam Vinatieri scored 2,673 points.','ptsC'],
+ ['Who made the most field goals in NFL history?',['Adam Vinatieri','Morten Andersen','Gary Anderson','Jason Hanson'],'Adam Vinatieri made 599 field goals.','fgC'],
+ ['Who played in the most NFL games ever?',['Morten Andersen','Tom Brady','Jerry Rice','Brett Favre'],'Kicker Morten Andersen played in 382 games. Kickers can play a long, long time!','gpC'],
+ ['Which head coach won the most NFL games?',['Don Shula','Bill Belichick','Tom Landry','Chuck Noll'],'Don Shula won 347 games as a head coach.','coach'],
+ /* career leaders: what */
+ ['Emmitt Smith holds the NFL record for the most...',['Rushing yards','Passing yards','Sacks','Field goals'],'Emmitt Smith ran for 18,355 yards, the most ever.','rushC'],
+ ['Tom Brady holds the NFL record for the most...',['Passing yards','Rushing yards','Sacks','Interceptions caught'],'Tom Brady threw for 89,214 yards, the most ever.','passC'],
+ ['Jerry Rice holds the NFL record for the most...',['Receiving yards','Rushing yards','Passing yards','Sacks'],'Jerry Rice has 22,895 receiving yards, the most ever.','recC'],
+ ['Bruce Smith holds the NFL record for the most...',['Sacks','Touchdowns','Interceptions','Field goals'],'Bruce Smith had 200 sacks, the most ever.','sackC'],
+ ['Paul Krause holds the NFL record for the most...',['Interceptions','Sacks','Rushing yards','Field goals'],'Paul Krause picked off 81 passes, the most ever.','intC'],
+ ['Adam Vinatieri holds the NFL record for the most...',['Points scored','Rushing yards','Sacks','Catches'],'Adam Vinatieri scored 2,673 points, the most ever.','ptsC'],
+ ['Morten Andersen holds the NFL record for the most...',['Games played','Touchdowns','Sacks','Interceptions'],'Morten Andersen played in 382 games, the most ever.','gpC'],
+ ['Walter Payton is number 2 all-time in...',['Rushing yards','Passing yards','Sacks','Field goals'],'Walter Payton ran for 16,726 yards. Only Emmitt Smith has more.','rushC'],
+ ['Drew Brees is number 2 all-time in...',['Passing yards','Rushing yards','Receiving yards','Sacks'],'Drew Brees threw for 80,358 yards. Only Tom Brady has more.','passC'],
+ ['Larry Fitzgerald is number 2 all-time in...',['Receiving yards','Rushing yards','Passing yards','Sacks'],'Larry Fitzgerald has 17,492 receiving yards. Only Jerry Rice has more.','recC'],
+ ['Reggie White is number 2 all-time in...',['Sacks','Interceptions','Rushing yards','Field goals'],'Reggie White had 198 sacks, just 2 behind Bruce Smith.','sackC'],
+ ['What position did Bruce Smith play?',['Defensive end','Quarterback','Kicker','Wide receiver'],'Bruce Smith rushed the passer from defensive end. That\'s how he got 200 sacks!','sackC'],
+ ['What position did Adam Vinatieri play?',['Kicker','Quarterback','Running back','Linebacker'],'Kickers score lots of points with field goals and extra points.','ptsC'],
+ ['What position did Paul Krause play?',['Safety','Quarterback','Kicker','Center'],'Safeties play deep, so they get lots of chances to intercept.','krause'],
+ /* career numbers */
+ ['How many rushing yards did Emmitt Smith get in his career?',['18,355','8,355','12,355','28,355'],'18,355 yards is more than 10 miles of running!','rushC'],
+ ['How many touchdown passes did Tom Brady throw in the regular season?',['649','349','449','949'],'Tom Brady threw 649 touchdown passes, the most ever.','ptdC'],
+ ['How many sacks did Bruce Smith get?',['200','100','150','250'],'Bruce Smith had exactly 200 sacks, the most ever.','sackC'],
+ ['How many interceptions did Paul Krause make?',['81','41','61','101'],'Paul Krause picked off 81 passes.','intC'],
+ ['How many games did kicker Morten Andersen play?',['382','182','282','482'],'That\'s like 22 seasons of 17 games! Kickers can play a long time.','gpC'],
+ ['How many catches did Jerry Rice make?',['1,549','549','1,049','2,049'],'Jerry Rice made 1,549 catches, the most ever.','rcpC'],
+ ['Jerry Rice has the most receiving yards AND the most catches in NFL history.',true,'Jerry Rice holds both records: 22,895 yards and 1,549 catches.','rcpC'],
+ ['Walter Payton has the most rushing yards in NFL history.',false,'Emmitt Smith has the most (18,355). Walter Payton is second (16,726).','rushC'],
+ ['A kicker has scored the most points in NFL history.',true,'Kicker Adam Vinatieri scored 2,673 points.','ptsC'],
+ ['Peyton Manning threw for more career yards than Tom Brady.',false,'Tom Brady has the most: 89,214 yards.','passC'],
+ ['Reggie White has the most sacks in NFL history.',false,'Bruce Smith has 200. Reggie White is right behind with 198.','sackC'],
+ ['A kicker has played in the most NFL games ever.',true,'Morten Andersen kicked in 382 games.','gpC'],
+ /* single season (asked through the 2025 season) */
+ ['Through the 2025 season, who ran for the most yards in one season?',['Eric Dickerson','Barry Sanders','Adrian Peterson','Derrick Henry'],'Eric Dickerson ran for 2,105 yards in 1984. That\'s 21 football fields!','rushS'],
+ ['Through the 2025 season, who threw for the most yards in one season?',['Peyton Manning','Drew Brees','Tom Brady','Patrick Mahomes'],'Peyton Manning threw for 5,477 yards in 2013. That\'s more than 3 miles!','passS'],
+ ['Through the 2025 season, who threw the most touchdown passes in one season?',['Peyton Manning','Tom Brady','Patrick Mahomes','Dan Marino'],'Peyton Manning threw 55 touchdown passes in 2013.','ptdS'],
+ ['Through the 2025 season, who had the most receiving yards in one season?',['Calvin Johnson','Jerry Rice','Randy Moss','Julio Jones'],'Calvin Johnson caught passes for 1,964 yards in 2012. That\'s more than a mile!','recS'],
+ ['Through the 2025 season, who caught the most passes in one season?',['Michael Thomas','Jerry Rice','Marvin Harrison','Cooper Kupp'],'Michael Thomas made 149 catches in 2019.','rcpS'],
+ ['Through the 2025 season, who had the most sacks in one season?',['Myles Garrett','Reggie White','Aaron Donald','J.J. Watt'],'Myles Garrett got 23 sacks in 2025, the new record!','sackS'],
+ ['Which team scored the most points ever in one season?',['2013 Denver Broncos','2007 New England Patriots','1998 Minnesota Vikings','2011 Green Bay Packers'],'The 2013 Broncos scored 606 points. That\'s about 38 points a game!','ptsS'],
+ ['Through the 2025 season, how many sacks is the one-season record?',['23','15','19','30'],'Myles Garrett got 23 sacks in 2025.','sackS'],
+ ['Myles Garrett broke the one-season sack record in which season?',['2025','2015','2005','1995'],'He got his 23rd sack in the last game of the 2025 season.','sackS'],
+ ['Before Myles Garrett, two players shared the sack record with 22.5. One was Michael Strahan. Who was the other?',['T.J. Watt','Bruce Smith','Reggie White','Von Miller'],'Michael Strahan (2001) and T.J. Watt (2021) each had 22.5.','sackS'],
+ ['Myles Garrett plays for which team?',['Cleveland Browns','Pittsburgh Steelers','Dallas Cowboys','Seattle Seahawks'],'He set the sack record with the Browns in 2025.','sackS'],
+ ['How many rushing yards is the one-season record (through 2025)?',['2,105','1,505','1,805','2,505'],'Eric Dickerson ran for 2,105 yards in 1984.','rushS'],
+ ['How many touchdown passes is the one-season record (through 2025)?',['55','35','45','65'],'Peyton Manning threw 55 in 2013.','ptdS'],
+ ['Eric Dickerson set the one-season rushing record in 1984 with which team?',['Los Angeles Rams','Dallas Cowboys','Chicago Bears','Miami Dolphins'],'He ran for 2,105 yards for the Rams.','d84'],
+ ['Peyton Manning set the one-season passing records in 2013 with which team?',['Denver Broncos','Indianapolis Colts','New England Patriots','New Orleans Saints'],'He threw for 5,477 yards and 55 touchdowns for the Broncos.','passS'],
+ ['Calvin Johnson set the one-season receiving yards record with which team?',['Detroit Lions','Chicago Bears','Green Bay Packers','Seattle Seahawks'],'Calvin Johnson, called "Megatron," played for the Lions.','recS'],
+ ['Michael Thomas set the one-season catch record with which team?',['New Orleans Saints','Atlanta Falcons','Dallas Cowboys','Los Angeles Rams'],'He caught 149 passes for the Saints in 2019.','rcpS'],
+ /* firsts */
+ ['Who was the first player to run for 2,000 yards in one season?',['O.J. Simpson','Eric Dickerson','Barry Sanders','Walter Payton'],'O.J. Simpson ran for 2,003 yards for the Bills in 1973.','k2000'],
+ ['Through the 2025 season, how many players have run for 2,000 yards in one season?',['9','3','15','25'],'Only 9 players have ever done it. Saquon Barkley was the 9th, in 2024.','k2000'],
+ ['Who was the most recent player to run for 2,000 yards in a season (through 2025)?',['Saquon Barkley','Derrick Henry','Adrian Peterson','Chris Johnson'],'Saquon Barkley ran for over 2,000 yards in 2024.','k2000'],
+ ['O.J. Simpson ran for 2,003 yards in 1973 for which team?',['Buffalo Bills','Miami Dolphins','Chicago Bears','Los Angeles Rams'],'He was the first to reach 2,000 yards in one season.','k2000'],
+ ['Who was the first quarterback to throw for 5,000 yards in one season?',['Dan Marino','Joe Montana','Peyton Manning','Tom Brady'],'Dan Marino threw for 5,084 yards for the Dolphins in 1984.','p5000'],
+ ['Who was the first Super Bowl MVP?',['Bart Starr','Joe Namath','Johnny Unitas','Vince Lombardi'],'Packers quarterback Bart Starr won the MVP in Super Bowls I and II.','sbMvp'],
+ ['Which team won the very first Super Bowl?',['Green Bay Packers','Kansas City Chiefs','Dallas Cowboys','New York Jets'],'The Packers beat the Chiefs 35-10 in January 1967.','sb'],
+ ['Which team lost the very first Super Bowl?',['Kansas City Chiefs','Green Bay Packers','Oakland Raiders','Baltimore Colts'],'The Chiefs lost to the Packers 35-10.','sb'],
+ ['In what year was the first Super Bowl played?',['1967','1957','1977','1987'],'Super Bowl I was played on January 15, 1967.','sb'],
+ ['The Packers won the first two Super Bowls.',true,'Coach Vince Lombardi\'s Packers won Super Bowls I and II.','lomb'],
+ /* Super Bowl */
+ ['Which two teams have won the most Super Bowls, with 6 each?',['Patriots and Steelers','Cowboys and 49ers','Packers and Giants','Chiefs and Broncos'],'The Patriots and Steelers each have 6 Super Bowl wins.','sb'],
+ ['How many Super Bowls have the Pittsburgh Steelers won?',['6','4','5','7'],'The Steelers have 6, tied with the Patriots for the most.','sb'],
+ ['Which team has played in the most Super Bowls?',['New England Patriots','Dallas Cowboys','Denver Broncos','San Francisco 49ers'],'The Patriots have played in 12 Super Bowls!','sb'],
+ ['Which player has won the most Super Bowls?',['Tom Brady','Joe Montana','Terry Bradshaw','Patrick Mahomes'],'Tom Brady won 7 Super Bowls. That\'s more than any team has won!','sbRec'],
+ ['How many Super Bowls did Tom Brady win?',['7','5','6','4'],'Tom Brady won 7: six with the Patriots and one with the Buccaneers.','sbRec'],
+ ['Tom Brady won one Super Bowl with the Buccaneers. Which team did he win the other six with?',['New England Patriots','Pittsburgh Steelers','Dallas Cowboys','Indianapolis Colts'],'Six with the Patriots, one with the Bucs.','sbRec'],
+ ['Who has won the most Super Bowl MVP awards?',['Tom Brady','Joe Montana','Patrick Mahomes','Terry Bradshaw'],'Tom Brady was Super Bowl MVP 5 times.','sbMvp'],
+ ['How many Super Bowl MVP awards did Tom Brady win?',['5','2','3','7'],'Brady won 5. Joe Montana and Patrick Mahomes have 3 each.','sbMvp'],
+ ['Which head coach has won the most Super Bowls?',['Bill Belichick','Andy Reid','Don Shula','Tom Landry'],'Bill Belichick won 6 Super Bowls with the Patriots.','bill'],
+ ['How many Super Bowls did Bill Belichick win as a head coach?',['6','3','4','7'],'All 6 came with the New England Patriots.','bill'],
+ ['What is the Super Bowl trophy called?',['The Vince Lombardi Trophy','The Heisman Trophy','The Stanley Cup','The Larry O\'Brien Trophy'],'It is named after Vince Lombardi, the Packers coach who won the first two Super Bowls.','lomb'],
+ ['What is the Lombardi Trophy made of?',['Silver','Gold','Wood','Glass'],'It is made of sterling silver by Tiffany & Co.','lomb'],
+ ['Who kicked the longest field goal in Super Bowl history?',['Harrison Butker','Adam Vinatieri','Justin Tucker','Brandon Aubrey'],'Harrison Butker kicked a 57-yarder for the Chiefs in Super Bowl LVIII.','sbRec'],
+ ['Which team won Super Bowl LX in February 2026?',['Seattle Seahawks','New England Patriots','Kansas City Chiefs','Philadelphia Eagles'],'The Seahawks beat the Patriots 29-13. Go Hawks!','sb60'],
+ ['Who did the Seahawks beat in Super Bowl LX?',['New England Patriots','Denver Broncos','Kansas City Chiefs','Pittsburgh Steelers'],'Seattle beat New England 29-13 on February 8, 2026.','sb60'],
+ ['What was the score of Super Bowl LX?',['Seahawks 29, Patriots 13','Seahawks 43, Patriots 8','Patriots 28, Seahawks 24','Seahawks 21, Patriots 20'],'Seattle won 29-13.','sb60'],
+ ['Who was the MVP of Super Bowl LX?',['Kenneth Walker III','Sam Darnold','Drake Maye','Jaxon Smith-Njigba'],'Seahawks running back Kenneth Walker III was the MVP.','sb60'],
+ ['Who was the Seahawks\' quarterback in Super Bowl LX?',['Sam Darnold','Russell Wilson','Geno Smith','Drew Lock'],'Sam Darnold started at quarterback and the Seahawks won!','sb60'],
+ ['Who was the Seahawks\' head coach when they won Super Bowl LX?',['Mike Macdonald','Pete Carroll','Sean McVay','Kyle Shanahan'],'Mike Macdonald coached Seattle to the win.','sb60'],
+ ['Who did the Seahawks beat in Super Bowl XLVIII?',['Denver Broncos','New England Patriots','Pittsburgh Steelers','San Francisco 49ers'],'Seattle crushed Denver 43-8 in February 2014.','sb48'],
+ ['What was the score of Super Bowl XLVIII?',['Seahawks 43, Broncos 8','Seahawks 29, Broncos 13','Broncos 24, Seahawks 10','Seahawks 21, Broncos 17'],'The Seahawks won 43-8, a big blowout!','sb48'],
+ ['Who was the MVP of Super Bowl XLVIII?',['Malcolm Smith','Russell Wilson','Marshawn Lynch','Richard Sherman'],'Seahawks linebacker Malcolm Smith was the MVP.','sb48'],
+ ['Which four teams have never played in a Super Bowl?',['Browns, Lions, Texans, Jaguars','Bills, Vikings, Falcons, Bengals','Jets, Saints, Bears, Bucs','Cardinals, Chargers, Titans, Panthers'],'The Browns, Lions, Texans and Jaguars are still waiting for their first trip.','sb'],
+ ['The Buffalo Bills have played in how many Super Bowls (and lost them all)?',['4','1','2','6'],'The Bills lost 4 Super Bowls. The Vikings also played in 4 and lost them all.','sb'],
+ ['The Cowboys and 49ers have each won how many Super Bowls?',['5','3','4','6'],'Dallas and San Francisco each have 5 Super Bowl wins.','sb'],
+ ['The Seahawks have won more Super Bowls than the Vikings.',true,'Seattle has 2 wins. Minnesota has 0.','sb'],
+ ['The Detroit Lions have played in a Super Bowl.',false,'The Lions have never made it to a Super Bowl yet.','sb'],
+ ['The New York Jets have won a Super Bowl.',true,'The Jets won Super Bowl III. It is their only one.','sb'],
+ /* perfect season */
+ ['Which team had the NFL\'s only perfect season, winning every game and the Super Bowl?',['1972 Miami Dolphins','2007 New England Patriots','1985 Chicago Bears','2013 Seattle Seahawks'],'The 1972 Dolphins went 17-0!','d72'],
+ ['What was the 1972 Miami Dolphins\' record, counting the playoffs?',['17-0','16-1','14-0','13-1'],'14-0 in the regular season, then 3 more playoff wins.','d72'],
+ ['Who coached the perfect 1972 Miami Dolphins?',['Don Shula','Vince Lombardi','Tom Landry','Bill Belichick'],'Don Shula also won the most games of any NFL coach.','d72'],
+ ['Who did the 1972 Dolphins beat in Super Bowl VII to finish 17-0?',['Washington','Dallas Cowboys','Minnesota Vikings','Green Bay Packers'],'Miami beat Washington 14-7.','d72'],
+ ['The 1972 Dolphins are the only NFL team to win every game in a season, playoffs too.',true,'They went 17-0. No NFL team has done it since.','d72'],
+ /* kicks */
+ ['Who kicked the longest field goal in NFL history?',['Cam Little','Justin Tucker','Matt Prater','Tom Dempsey'],'Cam Little of the Jaguars made a 68-yard field goal on November 2, 2025.','fgL'],
+ ['How long is the longest field goal in NFL history?',['68 yards','58 yards','63 yards','75 yards'],'Cam Little kicked it 68 yards in 2025.','fgL'],
+ ['Cam Little kicked the longest field goal ever. Which team does he play for?',['Jacksonville Jaguars','Baltimore Ravens','Dallas Cowboys','Kansas City Chiefs'],'He kicked the 68-yarder for the Jaguars against the Raiders.','fgL'],
+ /* MVP */
+ ['Who has won the most NFL MVP awards?',['Peyton Manning','Tom Brady','Aaron Rodgers','Patrick Mahomes'],'Peyton Manning was MVP 5 times.','apMvp'],
+ ['How many MVP awards did Peyton Manning win?',['5','2','3','7'],'Peyton Manning won 5, the most ever. Aaron Rodgers has 4.','apMvp'],
+ ['Through the 2025 season, who has won 4 NFL MVP awards?',['Aaron Rodgers','Tom Brady','Patrick Mahomes','Lamar Jackson'],'Aaron Rodgers has 4. Only Peyton Manning has more.','apMvp'],
+ ['Who won the NFL MVP award for the 2025 season?',['Matthew Stafford','Josh Allen','Lamar Jackson','Patrick Mahomes'],'Rams quarterback Matthew Stafford was the 2025 MVP.','apMvp'],
+ ['Through the 2025 season, how many MVP awards has Patrick Mahomes won?',['2','1','4','5'],'Mahomes has 2. Lamar Jackson has 2 as well.','apMvp'],
+ /* Hall of Fame */
+ ['Where is the Pro Football Hall of Fame?',['Canton, Ohio','Green Bay, Wisconsin','New York City','Dallas, Texas'],'The NFL was started in Canton, Ohio, in 1920.','hof'],
+ ['The NFL was started in 1920 in which city?',['Canton, Ohio','Chicago, Illinois','Green Bay, Wisconsin','Pittsburgh, Pennsylvania'],'That is why the Hall of Fame is in Canton.','hof'],
+ /* more */
+ ['Who is second all-time in touchdown passes?',['Drew Brees','Peyton Manning','Brett Favre','Dan Marino'],'Drew Brees threw 571. Only Tom Brady has more.','ptdC'],
+ ['Who is second all-time in rushing touchdowns?',['LaDainian Tomlinson','Marcus Allen','Walter Payton','Barry Sanders'],'LaDainian Tomlinson ran for 145. Only Emmitt Smith has more.','rutdC'],
+ ['Frank Gore ran for exactly how many yards in his career?',['16,000','15,000','14,000','17,000'],'Exactly 16,000! That\'s third all-time.','rushC'],
+ ['How many points did kicker Adam Vinatieri score in his career?',['2,673','1,673','673','3,673'],'2,673 points, the most in NFL history.','ptsC'],
+ ['In 2012, Adrian Peterson missed the one-season rushing record by how many yards?',['8','80','18','108'],'He ran for 2,097. Eric Dickerson has 2,105. So close!','rushL'],
+ ['In 2021, which player came within 17 yards of the one-season receiving yards record?',['Cooper Kupp','Davante Adams','Justin Jefferson','Tyreek Hill'],'Cooper Kupp had 1,947 yards. Calvin Johnson\'s record is 1,964.','kupp'],
+ ['Paul Krause, the interception king, played most of his career for which team?',['Minnesota Vikings','Seattle Seahawks','Dallas Cowboys','Miami Dolphins'],'He played 12 seasons for the Vikings.','krause'],
+ ['Who did the Jets beat in Super Bowl III, their only Super Bowl?',['Baltimore Colts','Green Bay Packers','Dallas Cowboys','Minnesota Vikings'],'The Jets beat the Colts 16-7 in January 1969.','sb3'],
+ ['Super Bowl LX was played in which state?',['California','Washington','Florida','Texas'],'It was at Levi\'s Stadium in Santa Clara, California.','sb60'],
+];
+/* franchise career leaders, verified 2026-12-15 (StatMuse / team record pages; URL in src). Volatile, tied and
+   unofficial-sack-disputed leaders are left out on purpose. */
+const TREC={
+ ARI:{"rush":{"l":["Ottis Anderson","Stump Mitchell","Jim Otis","James Conner"],"n":7999,"src":"https://www.statmuse.com/nfl/ask/cardinals-career-rushing-yards-leaders"},"pass":{"l":["Jim Hart","Neil Lomax","Kyler Murray","Jake Plummer"],"n":34639,"src":"https://www.statmuse.com/nfl/ask/cardinals-career-passing-yards-leaders"},"rec":{"l":["Larry Fitzgerald","Roy Green","Anquan Boldin","Pat Tilley"],"n":17492,"src":"https://www.statmuse.com/nfl/ask/cardinals-career-receiving-yards-leaders"},"sack":{"l":["Chandler Jones","Freddie Joe Nunn","Calais Campbell","Simeon Rice"],"n":71.5,"src":"https://www.statmuse.com/nfl/ask/cardinals-career-sacks-leaders"}},
+ ATL:{"rush":{"l":["Gerald Riggs","Michael Turner","William Andrews","Warrick Dunn"],"n":6631,"src":"https://www.statmuse.com/nfl/ask/falcons-career-rushing-yards-leaders"},"pass":{"l":["Matt Ryan","Steve Bartkowski","Chris Miller","Chris Chandler"],"n":59735,"src":"https://www.statmuse.com/nfl/ask/falcons-career-passing-yards-leaders"},"rec":{"l":["Julio Jones","Roddy White","Terance Mathis","Alfred Jenkins"],"n":12896,"src":"https://www.statmuse.com/nfl/ask/falcons-career-receiving-yards-leaders"}},
+ BAL:{"rush":{"l":["Jamal Lewis","Ray Rice","Derrick Henry","Gus Edwards"],"n":7801,"src":"https://www.statmuse.com/nfl/ask/ravens-career-rushing-yards-leaders"},"pass":{"l":["Joe Flacco","Lamar Jackson","Kyle Boller","Vinny Testaverde"],"n":38245,"src":"https://www.statmuse.com/nfl/ask/ravens-career-passing-yards-leaders","act":1},"sack":{"l":["Terrell Suggs","Peter Boulware","Ray Lewis","Adalius Thomas"],"n":132.5,"src":"https://www.statmuse.com/nfl/ask/ravens-career-sacks-leaders"}},
+ BUF:{"rush":{"l":["Thurman Thomas","O.J. Simpson","Fred Jackson","James Cook"],"n":11938,"src":"https://www.statmuse.com/nfl/ask/bills-career-rushing-yards-leaders"},"pass":{"l":["Jim Kelly","Josh Allen","Joe Ferguson","Jack Kemp"],"n":35467,"src":"https://www.statmuse.com/nfl/ask/bills-career-passing-yards-leaders"},"rec":{"l":["Andre Reed","Eric Moulds","Lee Evans","Stefon Diggs"],"n":13095,"src":"https://www.statmuse.com/nfl/ask/bills-career-receiving-yards-leaders"},"sack":{"l":["Bruce Smith","Aaron Schobel","Phil Hansen","Jerry Hughes"],"n":171.0,"src":"https://www.statmuse.com/nfl/ask/bills-career-sacks-leaders"}},
+ CAR:{"rush":{"l":["Jonathan Stewart","DeAngelo Williams","Chuba Hubbard","Christian McCaffrey"],"n":7318,"src":"https://www.statmuse.com/nfl/ask/panthers-career-rushing-yards-leaders"},"pass":{"l":["Cam Newton","Jake Delhomme","Steve Beuerlein","Bryce Young"],"n":29725,"src":"https://www.statmuse.com/nfl/ask/panthers-career-passing-yards-leaders"},"rec":{"l":["Steve Smith Sr.","Muhsin Muhammad","DJ Moore","Greg Olsen"],"n":12197,"src":"https://www.statmuse.com/nfl/ask/panthers-career-receiving-yards-leaders"},"sack":{"l":["Julius Peppers","Charles Johnson","Mike Rucker","Mario Addison"],"n":97.0,"src":"https://www.statmuse.com/nfl/ask/panthers-career-sacks-leaders"}},
+ CHI:{"rush":{"l":["Walter Payton","Matt Forte","Neal Anderson","Rick Casares"],"n":16726,"src":"https://www.statmuse.com/nfl/ask/bears-career-rushing-yards-leaders"},"pass":{"l":["Jay Cutler","Sid Luckman","Jim Harbaugh","Jim McMahon"],"n":23443,"src":"https://www.statmuse.com/nfl/ask/bears-career-passing-yards-leaders"},"rec":{"l":["Johnny Morris","Harlon Hill","Alshon Jeffery","Walter Payton"],"n":5059,"src":"https://www.statmuse.com/nfl/ask/bears-career-receiving-yards-leaders"},"sack":{"l":["Richard Dent","Alex Brown","Trace Armstrong","Steve McMichael"],"n":124.5,"src":"https://www.statmuse.com/nfl/ask/bears-career-sacks-leaders"}},
+ CIN:{"rush":{"l":["Corey Dillon","James Brooks","Joe Mixon","Rudi Johnson"],"n":8061,"src":"https://www.statmuse.com/nfl/ask/bengals-career-rushing-yards-leaders"},"pass":{"l":["Ken Anderson","Andy Dalton","Boomer Esiason","Joe Burrow"],"n":32838,"src":"https://www.statmuse.com/nfl/ask/bengals-career-passing-yards-leaders"},"rec":{"l":["Chad Johnson","A.J. Green","Ja'Marr Chase","Isaac Curtis"],"n":10783,"src":"https://www.statmuse.com/nfl/ask/bengals-career-receiving-yards-leaders"}},
+ CLE:{"rush":{"l":["Jim Brown","Leroy Kelly","Nick Chubb","Mike Pruitt"],"n":12312,"src":"https://www.statmuse.com/nfl/ask/browns-career-rushing-yards-leaders"},"pass":{"l":["Brian Sipe","Bernie Kosar","Baker Mayfield","Otto Graham"],"n":23713,"src":"https://www.statmuse.com/nfl/ask/browns-career-passing-yards-leaders"},"rec":{"l":["Ozzie Newsome","Ray Renfro","Gary Collins","Paul Warfield"],"n":7980,"src":"https://www.statmuse.com/nfl/ask/browns-career-receiving-yards-leaders"},"sack":{"l":["Myles Garrett","Rob Burnett","Carl Hairston","Clay Matthews"],"n":125.5,"src":"https://www.statmuse.com/nfl/ask/browns-career-sacks-leaders","act":1}},
+ DAL:{"rush":{"l":["Emmitt Smith","Tony Dorsett","Ezekiel Elliott","Don Perkins"],"n":17162,"src":"https://www.statmuse.com/nfl/ask/cowboys-career-rushing-yards-leaders"},"pass":{"l":["Dak Prescott","Tony Romo","Troy Aikman","Roger Staubach"],"n":39522,"src":"https://www.statmuse.com/nfl/ask/cowboys-career-passing-yards-leaders","act":1},"rec":{"l":["Jason Witten","Michael Irvin","CeeDee Lamb","Tony Hill"],"n":12977,"src":"https://www.statmuse.com/nfl/ask/cowboys-career-receiving-yards-leaders"},"sack":{"l":["DeMarcus Ware","Jim Jeffcoat","Greg Ellis","DeMarcus Lawrence"],"n":117,"src":"https://www.statmuse.com/nfl/ask/cowboys-career-sacks-leaders"}},
+ DEN:{"rush":{"l":["Terrell Davis","Floyd Little","Sammy Winder","Otis Armstrong"],"n":7607,"src":"https://eatdrinkandsleepfootball.com/stats/nfl/denver-broncos/all-time-rushing.html"},"pass":{"l":["John Elway","Peyton Manning","Craig Morton","Brian Griese"],"n":51475,"src":"https://eatdrinkandsleepfootball.com/stats/nfl/denver-broncos/all-time-passing.html"},"rec":{"l":["Rod Smith","Demaryius Thomas","Lionel Taylor","Courtland Sutton"],"n":11389,"src":"https://eatdrinkandsleepfootball.com/stats/nfl/denver-broncos/all-time-receiving.html"},"sack":{"l":["Von Miller","Simon Fletcher","Karl Mecklenburg","Trevor Pryce"],"n":110.5,"src":"https://www.statmuse.com/nfl/ask/broncos-career-sacks-leaders","act":1}},
+ DET:{"rush":{"l":["Barry Sanders","Billy Sims","Dexter Bussey","Jahmyr Gibbs"],"n":15269,"src":"https://eatdrinkandsleepfootball.com/stats/nfl/detroit-lions/all-time-rushing.html"},"pass":{"l":["Matthew Stafford","Jared Goff","Bobby Layne","Scott Mitchell"],"n":45109,"src":"https://www.statmuse.com/nfl/ask/lions-career-passing-yards-leaders","act":1},"rec":{"l":["Calvin Johnson","Herman Moore","Amon-Ra St. Brown","Johnnie Morton"],"n":11619,"src":"https://eatdrinkandsleepfootball.com/stats/nfl/detroit-lions/all-time-receiving.html"}},
+ GB:{"rush":{"l":["Ahman Green","Aaron Jones","John Brockington","Tony Canadeo"],"n":8322,"src":"https://eatdrinkandsleepfootball.com/stats/nfl/green-bay-packers/all-time-rushing.html"},"pass":{"l":["Brett Favre","Aaron Rodgers","Bart Starr","Lynn Dickey"],"n":61655,"src":"https://eatdrinkandsleepfootball.com/stats/nfl/green-bay-packers/all-time-passing.html"},"rec":{"l":["Donald Driver","James Lofton","Sterling Sharpe","Davante Adams"],"n":10137,"src":"https://eatdrinkandsleepfootball.com/stats/nfl/green-bay-packers/all-time-receiving.html"}},
+ HOU:{"rush":{"l":["Arian Foster","Domanick Williams","Lamar Miller","Alfred Blue"],"n":6472,"src":"https://eatdrinkandsleepfootball.com/stats/nfl/houston-texans/all-time-rushing.html"},"pass":{"l":["Matt Schaub","Deshaun Watson","C.J. Stroud","David Carr"],"n":23221,"src":"https://eatdrinkandsleepfootball.com/stats/nfl/houston-texans/all-time-passing.html"},"rec":{"l":["Andre Johnson","DeAndre Hopkins","Nico Collins","Kevin Walter"],"n":13597,"src":"https://eatdrinkandsleepfootball.com/stats/nfl/houston-texans/all-time-receiving.html"},"sack":{"l":["J.J. Watt","Mario Williams","Will Anderson Jr.","Danielle Hunter"],"n":101,"src":"https://www.statmuse.com/nfl/ask/jj-watt-sacks-with-texans"}},
+ IND:{"pass":{"l":["Peyton Manning","Johnny Unitas","Andrew Luck","Bert Jones"],"n":54828,"src":"https://en.wikipedia.org/wiki/List_of_Indianapolis_Colts_records"},"rec":{"l":["Marvin Harrison","Reggie Wayne","T.Y. Hilton","Raymond Berry"],"n":14580,"src":"https://en.wikipedia.org/wiki/List_of_Indianapolis_Colts_records"},"sack":{"l":["Robert Mathis","Dwight Freeney","Chad Bratzke","Duane Bickett"],"n":123,"src":"https://www.statmuse.com/nfl/ask/colts-career-sacks-leaders"}},
+ JAX:{"rush":{"l":["Fred Taylor","Maurice Jones-Drew","Travis Etienne","James Stewart"],"n":11271,"src":"https://eatdrinkandsleepfootball.com/stats/nfl/jacksonville-jaguars/all-time-rushing.html"},"pass":{"l":["Mark Brunell","Trevor Lawrence","Blake Bortles","David Garrard"],"n":25698,"src":"https://eatdrinkandsleepfootball.com/stats/nfl/jacksonville-jaguars/all-time-passing.html"},"rec":{"l":["Jimmy Smith","Keenan McCardell","Allen Robinson","Marcedes Lewis"],"n":12287,"src":"https://eatdrinkandsleepfootball.com/stats/nfl/jacksonville-jaguars/all-time-receiving.html"},"sack":{"l":["Josh Hines-Allen","Tony Brackens","Yannick Ngakoue","Joel Smeenge"],"n":66.5,"src":"https://www.statmuse.com/nfl/ask/jaguars-career-sacks-leaders","act":1}},
+ KC:{"rush":{"l":["Jamaal Charles","Priest Holmes","Larry Johnson","Christian Okoye"],"n":7260,"src":"https://eatdrinkandsleepfootball.com/stats/nfl/kansas-city-chiefs/all-time-rushing.html"},"pass":{"l":["Patrick Mahomes","Len Dawson","Trent Green","Alex Smith"],"n":39380,"src":"https://www.statmuse.com/nfl/ask/chiefs-career-passing-yards-leaders","act":1},"rec":{"l":["Travis Kelce","Tony Gonzalez","Otis Taylor","Dwayne Bowe"],"n":13773,"src":"https://www.statmuse.com/nfl/ask/chiefs-career-receiving-yards-leaders","act":1},"sack":{"l":["Derrick Thomas","Tamba Hali","Justin Houston","Chris Jones"],"n":126.5,"src":"https://www.statmuse.com/nfl/ask/chiefs-career-sacks-leaders"}},
+ LAC:{"rush":{"l":["LaDainian Tomlinson","Paul Lowe","Austin Ekeler","Marion Butts"],"n":12490,"src":"https://www.statmuse.com/nfl/ask/chargers-career-rushing-yards-leaders"},"pass":{"l":["Philip Rivers","Dan Fouts","Justin Herbert","John Hadl"],"n":59271,"src":"https://www.statmuse.com/nfl/ask/chargers-career-passing-yards-leaders"},"rec":{"l":["Antonio Gates","Keenan Allen","Lance Alworth","Charlie Joiner"],"n":11841,"src":"https://www.statmuse.com/nfl/ask/chargers-career-receiving-yards-leaders"},"sack":{"l":["Leslie O'Neal","Joey Bosa","Lee Williams","Shaun Phillips"],"n":105.5,"src":"https://www.statmuse.com/nfl/ask/chargers-career-sacks-leaders"}},
+ LAR:{"rush":{"l":["Steven Jackson","Eric Dickerson","Marshall Faulk","Lawrence McCutcheon"],"n":10138,"src":"https://www.statmuse.com/nfl/ask/rams-career-rushing-yards-leaders"},"rec":{"l":["Isaac Bruce","Torry Holt","Henry Ellard","Cooper Kupp"],"n":14109,"src":"https://www.statmuse.com/nfl/ask/rams-career-receiving-yards-leaders"}},
+ LV:{"rush":{"l":["Marcus Allen","Mark van Eeghen","Josh Jacobs","Clem Daniels"],"n":8545,"src":"https://www.statmuse.com/nfl/ask/raiders-career-rushing-yards-leaders"},"pass":{"l":["Derek Carr","Ken Stabler","Rich Gannon","Daryle Lamonica"],"n":35222,"src":"https://www.statmuse.com/nfl/ask/raiders-career-passing-yards-leaders"},"rec":{"l":["Tim Brown","Fred Biletnikoff","Cliff Branch","Art Powell"],"n":14734,"src":"https://www.statmuse.com/nfl/ask/raiders-career-receiving-yards-leaders"},"sack":{"l":["Greg Townsend","Howie Long","Maxx Crosby","Anthony Smith"],"n":107.5,"src":"https://www.statmuse.com/nfl/ask/raiders-career-sacks-leaders"}},
+ MIA:{"rush":{"l":["Larry Csonka","Ricky Williams","Ronnie Brown","Mercury Morris"],"n":6737,"src":"https://www.statmuse.com/nfl/ask/dolphins-career-rushing-yards-leaders"},"pass":{"l":["Dan Marino","Bob Griese","Ryan Tannehill","Tua Tagovailoa"],"n":61361,"src":"https://www.statmuse.com/nfl/ask/dolphins-career-passing-yards-leaders"},"rec":{"l":["Mark Duper","Mark Clayton","Nat Moore","Chris Chambers"],"n":8869,"src":"https://www.statmuse.com/nfl/ask/dolphins-career-receiving-yards-leaders"},"sack":{"l":["Jason Taylor","Cameron Wake","Bill Stanfill","Vern Den Herder"],"n":131,"src":"https://www.statmuse.com/nfl/ask/dolphins-career-sacks-leaders"}},
+ MIN:{"rush":{"l":["Adrian Peterson","Robert Smith","Dalvin Cook","Chuck Foreman"],"n":11747,"src":"https://eatdrinkandsleepfootball.com/stats/nfl/minnesota-vikings/all-time-rushing.html"},"pass":{"l":["Fran Tarkenton","Tommy Kramer","Kirk Cousins","Daunte Culpepper"],"n":33098,"src":"https://www.statmuse.com/nfl/ask/vikings-career-passing-yards-leaders"},"rec":{"l":["Cris Carter","Justin Jefferson","Randy Moss","Anthony Carter"],"n":12383,"src":"https://www.statmuse.com/nfl/ask/justin-jefferson-career-receiving-yards"}},
+ NE:{"rush":{"l":["Sam Cunningham","Jim Nance","Tony Collins","Rhamondre Stevenson"],"n":5453,"src":"https://eatdrinkandsleepfootball.com/stats/nfl/new-england-patriots/all-time-rushing.html"},"pass":{"l":["Tom Brady","Drew Bledsoe","Steve Grogan","Babe Parilli"],"n":74571,"src":"https://eatdrinkandsleepfootball.com/stats/nfl/new-england-patriots/all-time-passing.html"},"rec":{"l":["Stanley Morgan","Wes Welker","Julian Edelman","Troy Brown"],"n":10352,"src":"https://eatdrinkandsleepfootball.com/stats/nfl/new-england-patriots/all-time-receiving.html"},"sack":{"l":["Andre Tippett","Willie McGinest","Julius Adams","Tony McGee"],"n":100,"src":"https://eatdrinkandsleepfootball.com/stats/nfl/new-england-patriots/all-time-defense.html"}},
+ NO:{"rush":{"l":["Alvin Kamara","Mark Ingram","Deuce McAllister","George Rogers"],"n":7409,"src":"https://www.statmuse.com/nfl/ask/alvin-kamara-career-rushing-yards","act":1},"pass":{"l":["Drew Brees","Archie Manning","Aaron Brooks","Bobby Hebert"],"n":68010,"src":"https://eatdrinkandsleepfootball.com/stats/nfl/new-orleans-saints/all-time-passing.html"},"rec":{"l":["Marques Colston","Eric Martin","Joe Horn","Michael Thomas"],"n":9759,"src":"https://eatdrinkandsleepfootball.com/stats/nfl/new-orleans-saints/all-time-receiving.html"},"sack":{"l":["Cameron Jordan","Wayne Martin","Will Smith","Rickey Jackson"],"n":132,"src":"https://www.statmuse.com/nfl/ask/saints-career-sacks-leaders","act":1}},
+ NYG:{"rush":{"l":["Tiki Barber","Rodney Hampton","Joe Morris","Saquon Barkley"],"n":10449,"src":"https://www.statmuse.com/nfl/ask/giants-career-rushing-yards-leaders"},"pass":{"l":["Eli Manning","Phil Simms","Charlie Conerly","Kerry Collins"],"n":57023,"src":"https://eatdrinkandsleepfootball.com/stats/nfl/new-york-giants/all-time-passing.html"},"rec":{"l":["Amani Toomer","Odell Beckham Jr.","Frank Gifford","Tiki Barber"],"n":9497,"src":"https://eatdrinkandsleepfootball.com/stats/nfl/new-york-giants/all-time-receiving.html"}},
+ NYJ:{"rush":{"l":["Curtis Martin","Freeman McNeil","Emerson Boozer","Matt Snell"],"n":10302,"src":"https://www.statmuse.com/nfl/ask/jets-career-rushing-yards-leaders"},"pass":{"l":["Joe Namath","Ken O'Brien","Richard Todd","Chad Pennington"],"n":27057,"src":"https://www.statmuse.com/nfl/ask/jets-career-passing-yards-leaders"},"rec":{"l":["Don Maynard","Wesley Walker","Wayne Chrebet","Al Toon"],"n":11732,"src":"https://www.statmuse.com/nfl/ask/jets-career-receiving-yards-leaders"},"sack":{"l":["Mark Gastineau","Shaun Ellis","John Abraham","Mo Lewis"],"n":74.0,"src":"https://www.statmuse.com/nfl/ask/jets-career-sacks-leaders"}},
+ PHI:{"rush":{"l":["LeSean McCoy","Wilbert Montgomery","Brian Westbrook","Steve Van Buren"],"n":6792,"src":"https://www.statmuse.com/nfl/ask/eagles-career-rushing-yards-leaders"},"pass":{"l":["Donovan McNabb","Ron Jaworski","Randall Cunningham","Jalen Hurts"],"n":32873,"src":"https://www.statmuse.com/nfl/ask/eagles-career-passing-yards-leaders"},"rec":{"l":["Harold Carmichael","DeSean Jackson","Mike Quick","Pete Retzlaff"],"n":8978,"src":"https://www.statmuse.com/nfl/ask/eagles-career-receiving-yards-leaders"},"sack":{"l":["Reggie White","Trent Cole","Brandon Graham","Clyde Simmons"],"n":124.0,"src":"https://www.statmuse.com/nfl/ask/eagles-career-sacks-leaders"}},
+ PIT:{"rush":{"l":["Franco Harris","Jerome Bettis","Willie Parker","Le'Veon Bell"],"n":11950,"src":"https://www.statmuse.com/nfl/ask/steelers-career-rushing-yards-leaders"},"pass":{"l":["Ben Roethlisberger","Terry Bradshaw","Kordell Stewart","Neil O'Donnell"],"n":64088,"src":"https://www.statmuse.com/nfl/ask/steelers-career-passing-yards-leaders"},"rec":{"l":["Hines Ward","Antonio Brown","John Stallworth","Louis Lipps"],"n":12083,"src":"https://www.statmuse.com/nfl/ask/steelers-career-receiving-yards-leaders"},"sack":{"l":["T.J. Watt","James Harrison","Jason Gildon","Joey Porter"],"n":123.5,"src":"https://www.statmuse.com/nfl/ask/steelers-career-sacks-leaders","act":1}},
+ SEA:{"rush":{"l":["Shaun Alexander","Chris Warren","Curt Warner","Marshawn Lynch"],"n":9429,"src":"https://www.statmuse.com/nfl/ask/seahawks-career-rushing-yards-leaders"},"pass":{"l":["Russell Wilson","Matt Hasselbeck","Dave Krieg","Jim Zorn"],"n":37059,"src":"https://www.statmuse.com/nfl/ask/seahawks-career-passing-yards-leaders"},"rec":{"l":["Steve Largent","Tyler Lockett","Brian Blades","Doug Baldwin"],"n":13089,"src":"https://www.statmuse.com/nfl/ask/seahawks-career-receiving-yards-leaders"},"sack":{"l":["Jacob Green","Michael Sinclair","Jeff Bryant","Cortez Kennedy"],"n":97.5,"src":"https://www.statmuse.com/nfl/ask/seahawks-career-sacks-leaders"}},
+ SF:{"rush":{"l":["Frank Gore","Roger Craig","Garrison Hearst","Joe Perry"],"n":11073,"src":"https://www.statmuse.com/nfl/ask/49ers-career-rushing-yards-leaders"},"pass":{"l":["Joe Montana","John Brodie","Steve Young","Jeff Garcia"],"n":35124,"src":"https://www.statmuse.com/nfl/ask/49ers-career-passing-yards-leaders"},"rec":{"l":["Jerry Rice","Terrell Owens","Dwight Clark","Gene Washington"],"n":19247,"src":"https://www.statmuse.com/nfl/ask/49ers-career-receiving-yards-leaders"}},
+ TB:{"rush":{"l":["James Wilder","Warrick Dunn","Doug Martin","Cadillac Williams"],"n":5957,"src":"https://www.statmuse.com/nfl/ask/buccaneers-career-rushing-yards-leaders"},"pass":{"l":["Jameis Winston","Vinny Testaverde","Tom Brady","Baker Mayfield"],"n":19737,"src":"https://www.statmuse.com/nfl/ask/buccaneers-career-passing-yards-leaders","act":1},"rec":{"l":["Mike Evans","Chris Godwin","Mark Carrier","Kevin House"],"n":13052,"src":"https://www.statmuse.com/nfl/ask/buccaneers-career-receiving-yards-leaders","act":1}},
+ TEN:{"rush":{"l":["Eddie George","Derrick Henry","Earl Campbell","Chris Johnson"],"n":10009,"src":"https://www.statmuse.com/nfl/ask/titans-career-rushing-yards-leaders"},"pass":{"l":["Warren Moon","Steve McNair","George Blanda","Dan Pastorini"],"n":33685,"src":"https://www.statmuse.com/nfl/ask/titans-career-passing-yards-leaders","why":"He played when the team was the Houston Oilers."},"rec":{"l":["Ernest Givins","Drew Hill","Ken Burrough","Charley Hennigan"],"n":7935,"src":"https://www.statmuse.com/nfl/ask/titans-career-receiving-yards-leaders","why":"He played when the team was the Houston Oilers."}},
+ WAS:{"rush":{"l":["John Riggins","Clinton Portis","Larry Brown","Stephen Davis"],"n":7472,"src":"https://www.statmuse.com/nfl/ask/commanders-career-rushing-yards-leaders"},"pass":{"l":["Joe Theismann","Sonny Jurgensen","Sammy Baugh","Kirk Cousins"],"n":25206,"src":"https://www.statmuse.com/nfl/ask/commanders-career-passing-yards-leaders"},"rec":{"l":["Art Monk","Charley Taylor","Gary Clark","Santana Moss"],"n":12026,"src":"https://www.statmuse.com/nfl/ask/commanders-career-receiving-yards-leaders"}}};
+/* Super Bowl wins and appearances through Super Bowl LX (Feb 8, 2026), the last one played. SRC.sb */
+const SBW={ARI:[0,1],ATL:[0,2],BAL:[2,2],BUF:[0,4],CAR:[0,2],CHI:[1,2],CIN:[0,3],CLE:[0,0],DAL:[5,8],DEN:[3,8],DET:[0,0],GB:[4,5],HOU:[0,0],IND:[2,4],
+ JAX:[0,0],KC:[4,7],LV:[3,5],LAC:[0,1],LAR:[2,5],MIA:[2,5],MIN:[0,4],NE:[6,12],NO:[1,1],NYG:[4,5],NYJ:[1,1],PHI:[2,5],PIT:[6,8],SF:[5,8],SEA:[2,4],TB:[2,2],TEN:[0,1],WAS:[3,5]};
+
+/* team record questions: the leader is the right answer, the next players on the same list are the wrong ones */
+const fmtN=n=>Number(n).toLocaleString('en-US');
+const distFact=y=>y>=3520?`That's more than ${Math.floor((y-1)/1760)} miles!`:y>=1760?'That\'s more than a mile!':`That's ${Math.floor(y/100)} football fields!`;
+const STATQ={
+ rush:{q:'the most rushing yards',v:(p,n,N)=>`${p} ran for ${fmtN(n)} yards for the ${N}. ${distFact(n)}`},
+ pass:{q:'the most passing yards',v:(p,n,N)=>`${p} threw for ${fmtN(n)} yards for the ${N}. ${distFact(n)}`},
+ rec:{q:'the most receiving yards',v:(p,n,N)=>`${p} caught passes for ${fmtN(n)} yards for the ${N}. ${distFact(n)}`},
+ sack:{q:'the most sacks',v:(p,n,N)=>`${p} got ${n} sacks for the ${N}. That's a lot of quarterbacks on the ground!`}};
+function trecQs(t,cat,pre,mine){
+ const T=AB[t],N=nick(t),d=TREC[T]||{},out=[];
+ Object.keys(STATQ).forEach(k=>{const x=d[k];if(!x)return;
+  const[lead,...wr]=x.l,why=(x.act?`${lead} is number 1 in ${N} history. He still plays in the NFL!`:STATQ[k].v(lead,x.n,N))+(x.why?' '+x.why:'');
+  out.push([cat,`${pre}${k}-${T}`,mine?`Who has ${STATQ[k].q} in the history of your ${N}?`:`Who has ${STATQ[k].q} in ${N} history?`,[lead,...wr],why,{src:x.src,m:{k:'trec',t,s:k}}]);
+ });
+ const[w,ap]=SBW[T],r=rng('sb'+T+pre);
+ const near=[0,1,2,3,4,5,6,7].filter(n=>n!=w).sort((a,b)=>Math.abs(a-w)-Math.abs(b-w)||r()-.5).slice(0,3).map(String);
+ const why=w==0?(ap?`The ${N} have played in ${ap} Super Bowl${ap>1?'s':''} but have not won one yet. Maybe soon!`:`The ${N} have not made it to a Super Bowl yet. Maybe soon!`)
+  :`The ${N} have won ${w} Super Bowl${w>1?'s':''}${ap>w?` and played in ${ap}`:''}.`+(T=='SEA'?' Their last one was Super Bowl LX in February 2026!':'');
+ out.push([cat,`${pre}sb-${T}`,mine?`How many Super Bowls have your ${N} won?`:`How many Super Bowls have the ${full(t)} won?`,[String(w),...near],why,{src:SRC.sb,m:{k:'sbw',t}}]);
+ return out;
+}
+function buildTRec(){ALLT.forEach(t=>trecQs(t,'trec','tr-',false).forEach(a=>add(...a)))}
+/* ==== end records ==== */
+
 function buildTeams(){
  ALLT.forEach(t=>{
   const r=rng('t'+t),N=nick(t),C=city(t),D=DIVOF[t],T=AB[t];
@@ -405,6 +647,7 @@ function buildMine(){
  const lo=pickN(r,ALLT.filter(u=>u!=t),3),lr={};[t,...lo].forEach(u=>lr[full(u)]={logo:u});
  add('my','my-logo',`Tap your team's logo: the ${N}!`,[full(t),...lo.map(full)],`That's the ${N} logo!`,{cr:lr,m:{k:'logo',t}});
  if(STATE[T])add('my','my-state',`Which state do your ${N} play in?`,[STATE[T],...pickN(r,ALLSTATES.filter(s=>s!=STATE[T]),3)],STATE_WHY[T]||`The ${N} play in ${STATE[T]}.`,{m:{k:'state',t}});
+ trecQs(t,'my','my-tr-',true).forEach(a=>add(...a));
  tf('my','my-tf',`True or false: your ${N} play in the AFC.`,conf(t)=='AFC',`The ${N} are in the ${D}.`,{m:{k:'tfconf',t}});
  add('my','my-count',`Counting your ${N}, how many teams are in your division?`,['4','3','5','6'],`The ${D} has 4 teams: ${[t,...rv].map(nick).join(', ')}.`);
  BYID={};BANK.forEach(q=>BYID[q.id]=q);
@@ -414,7 +657,8 @@ function buildBank(){
  BANK=[];
  Object.entries(H).forEach(([cat,list])=>list.forEach((x,i)=>{const id=`${cat}-${i}`;
   if(typeof x[1]=='boolean')tf(cat,id,x[0],x[1],x[2]);else add(cat,id,x[0],x[1],x[2])}));
- buildTeams();buildMine();
+ NFLREC.forEach((x,i)=>{const o={src:SRC[x[3]]};if(typeof x[1]=='boolean')tf('nfl',`nfl-${i}`,x[0],x[1],x[2],o);else add('nfl',`nfl-${i}`,x[0],x[1],x[2],o)});
+ buildTeams();buildTRec();buildMine();
 }
 buildBank();
 function ensureMine(){const t=(HUD.state()&&HUD.state().team)|0;if(t!=BUILT_FOR)buildMine()}
@@ -556,15 +800,17 @@ function home(){
  root.querySelector('#tvMute').onclick=()=>{const s=st();s.mute=!s.mute;HUD.save();home()};
 }
 
-/* slots for a mixed round of 10: defense is one slot in ten */
-const MIX=['teams','teams','teams','rules','pos','off','def','pen','coach','my'];
+/* slots for a mixed round of 10 (11 slots, so one drops each round): defense is at most one in ten,
+   'rec' is an NFL Records or Team Records question, so a round has one or two of them */
+const MIX=['teams','teams','rules','pos','off','def','pen','coach','my','rec','rec'];
+const slot=c=>c=='rec'?(Math.random()<.5?'nfl':'trec'):c;
 function start(mode,cat){
  try{HUD.audio()}catch(e){}
  ensureMine();const s=st();s.rounds++;
  run={mode,cat,i:0,score:0,streak:0,top:0,asked:new Set(),miss:[],retried:0,plan:[],q:null,lock:false};
  if(mode=='daily'){
   if(!(s.daily&&s.daily.date==today()&&s.daily.ids&&s.daily.ids.every(id=>BYID[id]))){
-   const r=rng('day'+today()),fixed=BANK.filter(q=>q.cat!='my'),cats=shuf(['teams','teams','rules','pos','off','pen','coach','def'],r).slice(0,5);
+   const r=rng('day'+today()),fixed=BANK.filter(q=>q.cat!='my'),cats=shuf(['teams','teams','rules','pos','off','pen','coach','def','nfl','trec'],r).slice(0,5);
    const ids=[];cats.forEach(c=>{const p=fixed.filter(q=>q.cat==c&&!ids.includes(q.id));ids.push(p[r()*p.length|0].id)});
    s.daily={date:today(),ids,done:false,score:0}}
   run.list=s.daily.ids.slice();
@@ -576,7 +822,7 @@ function catFor(){
  if(run.mode=='cat')return run.cat;
  if(run.mode=='team')return 'teams';
  if(!run.plan.length)run.plan=shuf(MIX);
- return run.plan.shift();
+ return slot(run.plan.shift());
 }
 function pickQ(){
  const s=st();
@@ -587,7 +833,7 @@ function pickQ(){
   if(due)return{q:BYID[due.id],again:true};
  }
  let c=catFor(),q=draw(c,run.asked);
- if(!q)for(const k of shuf(MIX)){q=draw(k,run.asked);if(q)break}
+ if(!q)for(const k of shuf(MIX)){q=draw(slot(k),run.asked);if(q)break}
  return{q,again:false};
 }
 const total=()=>run.mode=='quick'||run.mode=='cat'||run.mode=='team'?10:run.mode=='daily'?5:0;
@@ -682,11 +928,11 @@ HUD.on('view',v=>{if(v!='trivia'&&run){stopTimer();run=null}});
 function schoolCard(){
  const sec=document.getElementById('v-school');if(!sec||sec.querySelector('.tv-school'))return;
  const b=document.createElement('button');b.className='tv-school';
- b.innerHTML=`<span class="tv-qm">?</span><span><b>Play Trivia</b><span>${BANK.length} questions: teams, rules, plays and more!</span></span><span class="tv-arr">›</span>`;
+ b.innerHTML=`<span class="tv-qm">?</span><span><b>Play Trivia</b><span>${BANK.length} questions: teams, rules, plays, records and more!</span></span><span class="tv-arr">›</span>`;
  b.onclick=()=>HUD.show('trivia');
  const vh=sec.querySelector('.vh');vh?vh.after(b):sec.prepend(b);
 }
 schoolCard();
 
-window.__trivia={get bank(){return BANK},DIVS,AB,STATE,MIX,buildMine,draw,start,answer,finish,get run(){return run},st};
+window.__trivia={get bank(){return BANK},SRC,TREC,SBW,NFLREC,DIVS,AB,STATE,MIX,buildMine,draw,start,answer,finish,get run(){return run},st};
 })();
