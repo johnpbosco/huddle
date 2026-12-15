@@ -31,10 +31,11 @@ const NAMES={prime:'Prime Time',kickoff:'Sunday Kickoff',highlight:'Highlight Sh
 const DUCK=.25,XFADE=2.2;
 
 function cfg(){const m=H.store('music');if(m.on==null)m.on=true;if(!(m.vol>=0&&m.vol<=100))m.vol=35;return m}
-function theme(){const b=H.store('broadcast');return TRACKS[b.theme]?b.theme:'prime'}
+/* Prime Time is the app's theme song and plays on every screen; the kickoff choice only changes the kickoff splash */
+function theme(){return 'prime'}
 const volGain=v=>Math.pow(Math.max(0,Math.min(100,v))/100,1.5);
 
-let ac=null,volG=null,duckG=null,runG=null,started=false,cur=null,decks={},wantRun=false,ducked=false;
+let ac=null,volG=null,duckG=null,runG=null,started=false,cur=null,decks={},wantRun=false,ducked=1;
 const until={};            // duck reason -> performance.now() deadline
 const nowA=()=>ac?ac.currentTime:0;
 function ramp(p,v,sec){if(!ac)return;const t=nowA();try{p.cancelScheduledValues(t);p.setValueAtTime(p.value,t);p.linearRampToValueAtTime(v,t+Math.max(.02,sec))}catch(e){}}
@@ -77,14 +78,14 @@ function speaking(){try{return !!(window.speechSynthesis&&speechSynthesis.speaki
 /* the one place that decides: playing or not, ducked or not */
 function tick(){
  if(!started)return;
- const m=cfg(),run=m.on&&!document.hidden&&!arcadeRunning();
+ const m=cfg(),run=m.on&&!document.hidden;
  if(run!==wantRun){wantRun=run;
   if(run){graph();if(ac&&ac.state=='suspended')try{ac.resume()}catch(e){}
    if(cur){play(cur)}ramp(runG.gain,1,1.4)}
   else{ramp(runG.gain,0,.4);const c=cur;setTimeout(()=>{if(!wantRun&&c)try{c.el.pause()}catch(e){}},500)}}
  const k=theme();if(!cur||cur.k!=k)switchTo(k,cur?XFADE:1.2);
- const t=performance.now(),duck=speaking()||splashUp()||Object.values(until).some(x=>x>t);
- if(duck!==ducked){ducked=duck;if(duckG)ramp(duckG.gain,duck?DUCK:1,duck?.3:.9)}}
+ const t=performance.now(),duck=speaking()||splashUp()||Object.values(until).some(x=>x>t)?DUCK:arcadeRunning()?.55:1;
+ if(duck!==ducked){const down=duck<(ducked||1);ducked=duck;if(duckG)ramp(duckG.gain,duck,down?.3:.9)}}
 
 function duckFor(reason,sec){until[reason]=Math.max(until[reason]||0,performance.now()+sec*1000);tick()}
 
@@ -130,10 +131,9 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 
 function renderSettings(into){
  if(!into)return;const m=cfg(),k=theme();
- into.innerHTML=`<div class="st-row"><div><b>Background music</b><small>Real music plays quietly on every screen. It stops during Arcade games.</small></div><button data-mu="on" aria-pressed="${m.on}">${m.on?'On':'Off'}</button></div>
+ into.innerHTML=`<div class="st-row"><div><b>Background music</b><small>Prime Time, the Huddle theme song, plays on every screen. It gets quieter during Arcade games so you can hear the hits.</small></div><button data-mu="on" aria-pressed="${m.on}">${m.on?'On':'Off'}</button></div>
  <div class="st-row"><div><b>Music volume</b><small>How loud the background music is.</small></div><label class="mu-vol"><input type="range" min="0" max="100" step="1" value="${m.vol}" aria-label="Music volume" data-mu="vol"><output>${m.vol}</output></label></div>
- <div class="st-row" style="display:block"><div><b>Song: follows the kickoff music</b><small>Pick one here or in Broadcast below. They are the same choice.</small></div>
- <div class="mu-song" role="group" aria-label="Song">${Object.keys(TRACKS).map(t=>`<button data-song="${t}" aria-pressed="${t==k}">${NAMES[t]}<small>${esc(TRACKS[t].title)}</small></button>`).join('')}</div>
+ <div class="st-row" style="display:block"><div><b>Theme song: Prime Time</b><small>"${esc(TRACKS[k].title)}" by ${esc(TRACKS[k].artist)}.</small></div>
  <button class="mu-cr" data-mu="credits">Music credits</button></div>`}
 
 function credits(){
