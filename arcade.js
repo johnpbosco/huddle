@@ -601,16 +601,16 @@ function hearts(){return'<span class="ar-hearts">'+'♥'.repeat(Math.max(0,E.liv
    keeps going. Speed grows slowly with the yards. */
 const RHZ=30,RRY=690,RZ0=30,RW=265,ZF=150,VIS=62,LX=[-120,0,120],HIT=44,TDY=100;
 const rS=zr=>RZ0/Math.max(1,zr+RZ0),rY=zr=>RHZ+(RRY-RHZ)*rS(zr);
-const LN={v0:[4.6,5.4,6.6],vmax:[8.4,9.8,12],rampD:[1600,1100,650],gap0:[34,28,22],gapMin:[17,14,11.5],app:[26,25,23],solo:[220,130,45],
- two0:[.2,.35,.55],two1:[.55,.7,.9],helm:[4,3,2],air:[.8,.7,.62],spin:[.62,.55,.48],
- W:[{wall:3,low:3,arm:2,pair:1},{wall:3,low:3,arm:3,pair:2},{wall:2,low:3,arm:3,pair:3}]};
-const CUE={wall:['MOVE!','#ff5a5a'],pair:['MOVE!','#ff5a5a'],low:['HURDLE!','#4aa3ff'],arm:['SPIN!','#c084fc']};
+const LN={v0:[6.6,7.8,9.4],vmax:[11.5,13.5,16],rampD:[900,700,500],post:[.0025,.003,.004],vtop:[16,19,23],gap0:[22,19,16],gapMin:[11.5,10,8.5],app:[24,24,24],solo:[50,25,0],lock:[.85,.7,.55],
+ two0:[.35,.5,.65],two1:[.7,.85,.95],helm:[4,3,2],air:[.8,.7,.62],spin:[.62,.55,.48],
+ W:[{wall:2,low:3,arm:3,pair:1,track:2},{wall:2,low:3,arm:3,pair:2,track:3},{wall:2,low:3,arm:3,pair:3,track:4}]};
+const CUE={track:['JUKE!','#ff9f1c'],wall:['MOVE!','#ff5a5a'],pair:['MOVE!','#ff5a5a'],low:['HURDLE!','#4aa3ff'],arm:['SPIN!','#c084fc']};
 const lnU=z=>clamp(z/LN.rampD[E.lv],0,1);
-const lnV=z=>lerp(LN.v0[E.lv],LN.vmax[E.lv],lnU(z)),lnGap=z=>lerp(LN.gap0[E.lv],LN.gapMin[E.lv],lnU(z));
+const lnV=z=>Math.min(LN.vtop[E.lv],lerp(LN.v0[E.lv],LN.vmax[E.lv],lnU(z))+Math.max(0,z-LN.rampD[E.lv])*LN.post[E.lv]),lnGap=z=>lerp(LN.gap0[E.lv],LN.gapMin[E.lv],lnU(z));
 function wpick(W){let n=0;for(const k in W)n+=W[k];let q=Math.random()*n;for(const k in W){q-=W[k];if(q<0)return k}return'wall'}
 const HELM=(c,on)=>`<svg viewBox="0 0 34 28" width="28" height="23" style="vertical-align:-2px;margin:0 1px;opacity:${on?1:.28}"><path d="M3 19C2 9 9 2 18 2c8 0 13 6 13 13v4H19l-2 5H7c-3 0-4-2-4-5z" fill="${on?c:'#ffffff'}" stroke="#0b0f16" stroke-width="2.2"/><path d="M19 16h13M23 12v9M28 12v9" stroke="#cfd5dc" stroke-width="2.4" fill="none"/></svg>`;
 const RB={id:'rb',pos:'RB',title:'Run It!',opaque:true,len:9999,lives:4,ps:.8,xpDiv:30,noPick:true,scLabel:'Score',skLabel:'Yards',exLabel:'Helmets',tmLabel:'TDs',
- how:['Swipe left or right to switch lanes. You can tap a side too.','Swipe UP to HURDLE low tacklers. Swipe DOWN to SPIN away from arms.','Run 100 yards for a TOUCHDOWN! A hit costs a helmet.'],
+ how:['Swipe left or right to switch lanes. You can tap a side too. JUKE the defender who follows you: wait, then switch late!','Swipe UP to HURDLE low tacklers. Swipe DOWN to SPIN away from arms.','Run 100 yards for a TOUCHDOWN! A hit costs a helmet.'],
  meta:()=>'Helmets: 4 on Easy, 3 on Medium, 2 on Hard',
  who:()=>{const r=mine('RB');return`Your RB: #${r.num} ${r.name}`},
  init(){const rt=rivalT(),lv=E.lv;s={me:mine('RB'),mt:myT(),k:kit(myT()),r:kit(rt),dg:byGrp(rt,['LB','DB','DL']).slice(0,16).map(x=>String(x[2]||'50')),di:0,
@@ -651,6 +651,7 @@ function lnStep(dt){
  r.v=lnV(r.z)*Math.min(1,.5+s.t*.5)*(r.stum>0?lerp(1,.45,r.stum/.9):1)*(s.turbo>0?1.45:1);
  r.z+=r.v*dt;r.ph+=dt*(7+r.v*.6);
  lnSpawn();
+ for(const w of s.rows){if(w.done)continue;for(const o of w.obs)if(o.type=='track'&&o.st=='set'){if(w.z-r.z>r.v*LN.lock[lv]+2)o.lane=r.lane;const tx=LX[o.lane+1];o.px=o.px==null?tx:o.px+(tx-o.px)*Math.min(1,dt*9)}}
  for(const w of s.rows){if(w.done||w.z>r.z)continue;w.done=1;for(const o of w.obs){lnMeet(o);if(s.dead>0)return}}
  for(const it of s.items)if(!it.got&&it.z<=r.z+.5&&it.z>r.z-1.5&&Math.abs(LX[it.lane+1]-r.X)<58)lnGet(it);
  if(s.rows.length&&s.rows[0].z<r.z-6)s.rows=s.rows.filter(w=>w.z>r.z-6);
@@ -667,16 +668,18 @@ function lnSpawn(){const r=s.run,lv=E.lv;
   const k=Math.round(z/TDY);if(k>=1&&z>k*TDY-8&&z<k*TDY+20)z=k*TDY+20;// the end zone stays clear for the celebration
   lnRow(z);s.nextZ=z+lnGap(z)}}
 function lnRow(z){const lv=E.lv,r=s.run,solo=z<LN.solo[lv],W=Object.assign({},LN.W[lv]);
- if(z<70)W.pair=0;if(lv==0&&z<45)W.arm=0;
+ if(z<70)W.pair=0;if(lv==0&&z<45)W.arm=0;if(z<30)W.track=0;
  const type=wpick(W);let f;
  if(type=='pair')f=pick([-1,1]);
+ else if(type=='track')f=pick([-1,0,1].filter(l=>l!=r.lane));
  else{const q=Math.random(),f0=s.free;f=q<.35?f0:q<.85?clamp(f0+pick([-1,1]),-1,1):(f0?-f0:pick([-1,1]))}
- const two=type!='pair'&&!solo&&Math.random()<lerp(LN.two0[lv],LN.two1[lv],lnU(z)),oth=[-1,0,1].filter(l=>l!=f),obs=[];
+ const two=type!='pair'&&type!='track'&&!solo&&Math.random()<lerp(LN.two0[lv],LN.two1[lv],lnU(z)),oth=[-1,0,1].filter(l=>l!=f),obs=[];
  const mk=(t,l)=>{const o={type:t,lane:l,st:'set',ft:0,fdir:1,num:s.dg[(s.di++)%s.dg.length],ph:rnd(0,TAU)};
   if(t=='low'){o.sub=pick(['dive','dive','pile','dummy']);o.dir=pick([-1,1])}
   if(t=='arm'){const sd=l?sgn(l):(f?f:pick([-1,1]));o.X=l?l*178:sd*58;o.mir=l?-sgn(l):-sd}
   return o};
  if(type=='pair')obs.push(mk('pair',Math.min(...oth)));
+ else if(type=='track')obs.push(mk('track',r.lane));
  else if(two){const t2=wpick({wall:W.wall,low:W.low,arm:W.arm});if(Math.random()<.5)oth.reverse();obs.push(mk(type,oth[0]),mk(t2,oth[1]))}
  else obs.push(mk(type,oth.includes(r.lane)&&Math.random()<.65?r.lane:pick(oth)));
  s.rows.push({z,obs,a:0,done:0});s.free=f;
@@ -763,11 +766,11 @@ function lnDraw(c){
  if(s.turbo>0){c.strokeStyle='rgba(255,224,102,.55)';c.lineWidth=3;c.beginPath();for(let i=0;i<10;i++){const u=((E.t*2.4+i*.37)%1),sd=i%2?1:-1,x=300+sd*(180+i*14+u*140),y=250+u*560;c.moveTo(x,y);c.lineTo(x+sd*u*40,y+60+u*80)}c.stroke()}
  const ents=[];
  for(const w of s.rows){const zr=w.z-cz;if(zr>VIS||zr<-4.8)continue;const al=Math.min(w.a||0,clamp((VIS-zr)/12,0,1));if(al<=0)continue;
-  for(const o of w.obs){const X=LX[o.lane+1],live=o.st=='set'&&!w.done;
+  for(const o of w.obs){const X=o.type=='track'&&o.px!=null?o.px:LX[o.lane+1],live=o.st=='set'&&!w.done;
    if(live&&zr>-1){const cu=CUE[o.type];lnPatch(c,(o.type=='pair'?X:X)-54,(o.type=='pair'?LX[o.lane+2]:X)+54,w.z,cz,cu[1],.42*al)}
    const sv=rS(zr),man2=(X2,z2,op)=>ents.push([z2,()=>{const zz=z2-cz;if(zz<-4.8)return;const q=rS(zz);man(c,300+X2*q,rY(zz),Object.assign({k:K(s.r,o.num),sc:q,kq:1,al,nonum:q<.6,mv:0},op))}]);
    if(o.st=='fall'&&o.sub!='dummy'){if(o.type=='low'&&o.sub=='pile'){man2(X-24,w.z,{down:true,dir:1});man2(X+22,w.z-.05,{down:true,dir:-1})}else man2(o.X??X,w.z,{down:o.ft>.2,dive:o.ft<=.2?.3+o.ft*3.5:0,dir:o.fdir||1});continue}
-   if(o.type=='wall')man2(X,w.z,{view:'f',arms:'block',hop:Math.abs(Math.sin(E.t*6+o.ph))*4});
+   if(o.type=='wall'||o.type=='track')man2(X,w.z,{view:'f',arms:'block',hop:Math.abs(Math.sin(E.t*6+o.ph))*4});
    else if(o.type=='pair'){const k=clamp((16-zr)/10,0,1);man2(X-26*(1-k),w.z,{view:'f',arms:'up',hop:Math.abs(Math.sin(E.t*7+o.ph))*4});man2(LX[o.lane+2]+26*(1-k),w.z+.02,{view:'f',arms:'up',hop:Math.abs(Math.sin(E.t*7+o.ph+1))*4})}
    else if(o.type=='arm')man2(o.X,w.z,{view:'s',mir:o.mir,arms:'stiff',adir:o.mir});
    else if(o.sub=='dive')man2(X-o.dir*44,w.z,{dive:1,dir:o.dir});
