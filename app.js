@@ -407,7 +407,7 @@ function renderLeaders(){const gs=S.games.filter(g=>lf=='all'||g.kind==lf),c={td
 function openNew(){const f=$('#newForm');f.hidden=false;const o=TEAMS.map((t,i)=>`<option value="${i}">${t[0]} ${t[1]}</option>`).join('');$('#nA').innerHTML=o;$('#nB').innerHTML=o;$('#nA').value=6;$('#nB').value=S.team==6?27:S.team;
  const wk=weekNow(),gs=HD.games.filter(g=>g[0]==wk||g[0]==wk+1).sort((a,b)=>a[0]-b[0]||a[1].localeCompare(b[1]));
  $('#slateWk').textContent=`Weeks ${wk}–${wk+1} · scores as of ${fmtDay(HD.asof)}`;
- $('#slate').innerHTML=gs.map((g,i)=>`<button data-sl="${HD.games.indexOf(g)}"><div class="row" style="gap:6px">${LOGO(g[2])}<b>${esc(tn(g[2]))}</b>${g[4]!=null?` ${g[4]}`:''} <span class="mut">at</span> ${LOGO(g[3])}<b>${esc(tn(g[3]))}</b>${g[5]!=null?` ${g[5]}`:''}</div><small class="mut">Week ${g[0]} · ${fmtDay(g[1])}${g[4]!=null?' · Final':''}</small></button>`).join('');
+ $('#slate').innerHTML=gs.map((g,i)=>`<button data-sl="${HD.games.indexOf(g)}"><div class="row" style="gap:6px">${LOGO(g[2])}<b>${esc(tn(g[2]))}</b>${g[4]!=null?` ${g[4]}`:''} <span class="mut">at</span> ${LOGO(g[3])}<b>${esc(tn(g[3]))}</b>${g[5]!=null?` ${g[5]}`:''}</div><small class="mut">Week ${g[0]} · ${fmtDay(g[1])}${LIVE[liveKey(g)]?` · <span class="live">LIVE</span> ${LIVE[liveKey(g)].a}–${LIVE[liveKey(g)].h}, ${esc(LIVE[liveKey(g)].d)}`:g[4]!=null?' · Final':''}</small></button>`).join('');
  f.scrollIntoView({behavior:'smooth',block:'start'})}
 function startGame(a,b,kind,wk){const ng={id:'g'+Date.now(),a,b,sa:0,sb:0,q:1,kind,log:[],final:false,wk,date:todayStr(),t:Date.now()};S.games.push(ng);S.sel=ng.id;cSide=0;$('#newForm').hidden=true;touch(ng);renderGames()}
 $('#newBtn').onclick=openNew;
@@ -453,13 +453,14 @@ function renderHome(){const t=S.team,ri=rankOf(S.xp),nx=RANKS[ri+1];
  const td=todayStr(),mine=HD.games.filter(g=>g[2]==t||g[3]==t),nxt=mine.find(g=>g[1]>=td&&g[4]==null),last=mine.filter(g=>g[4]!=null).pop();
  const gl=g=>{const home=g[3]==t,opp=home?g[2]:g[3];return `${home?'vs':'at'} ${tn(opp)}`};
  const opp=g=>g[3]==t?g[2]:g[3];
- $('#nextUp').innerHTML=(nxt?`<div class="big nxl">${LOGO(opp(nxt),'nlg')}<span>${gl(nxt)}</span></div><p class="mut" style="margin:6px 0 0">Week ${nxt[0]} · ${fmtDay(nxt[1])}</p>`:'<div class="big">Season wrap</div>')+(last?`<p style="margin:10px 0 0;font-size:14px">Last game: ${(last[3]==t?last[5]>last[4]:last[4]>last[5])?'W':'L'} ${Math.max(last[4],last[5])}–${Math.min(last[4],last[5])} ${gl(last)}</p>`:'')+(nxt?`<button class="acc" style="margin-top:12px" data-loadg="${HD.games.indexOf(nxt)}">Call this game</button>`:'');
+ const NL=nxt&&LIVE[liveKey(nxt)],mineS=L=>nxt[3]==t?`${L.h}–${L.a}`:`${L.a}–${L.h}`;
+ $('#nextUp').innerHTML=(nxt?`<div class="big nxl">${LOGO(opp(nxt),'nlg')}<span>${gl(nxt)}</span></div>${NL?`<p style="margin:6px 0 0;font:800 24px var(--cond)"><span class="live">LIVE</span> ${mineS(NL)} <span class="mut" style="font:600 14px Inter,sans-serif">${esc(NL.d)}</span></p>`:`<p class="mut" style="margin:6px 0 0">Week ${nxt[0]} · ${fmtDay(nxt[1])}</p>`}`:'<div class="big">Season wrap</div>')+(last?`<p style="margin:10px 0 0;font-size:14px">Last game: ${(last[3]==t?last[5]>last[4]:last[4]>last[5])?'W':'L'} ${Math.max(last[4],last[5])}–${Math.min(last[4],last[5])} ${gl(last)}</p>`:'')+(nxt?`<button class="acc" style="margin-top:12px" data-loadg="${HD.games.indexOf(nxt)}">Call this game</button>`:'');
  const nl=LESSONS.find(l=>!lessonDone(l.id));
  $('#todayLesson').innerHTML=nl?`<div class="big">${esc(nl.t)}</div><p class="mut" style="margin:6px 0 12px">${esc(nl.s)}</p><button data-les="${nl.id}">Start lesson</button>`:'<div class="big">All lessons done!</div><p class="mut">Keep sharp with Coach’s Challenges.</p>';
  $('#badges').innerHTML=BADGES.map(b=>`<span class="bdg${S.badges.includes(b.id)?' on':''}" title="${esc(b.n)}: ${esc(b.t)}">${b.l}</span>`).join('');
  const nb=BADGES.find(b=>!S.badges.includes(b.id));$('#badgeTxt').textContent=nb?`Next: ${nb.n}. ${nb.t}.`:'You earned every badge!';
- const wk=weekNow(),gs=HD.games.filter(g=>g[0]==wk);$('#wkTxt').textContent=`Week ${wk} · as of ${fmtDay(HD.asof)}`;
- $('#wkRes').innerHTML=gs.map(g=>{const f=g[4]!=null,aw=f&&g[4]>g[5],hw=f&&g[5]>g[4];return `<div class="mini-bug">${LOGO(g[2])}<span class="${hw?'w':''}">${esc(tn(g[2]))}</span><b class="${hw?'w':''}">${f?g[4]:''}</b>${LOGO(g[3])}<span class="${aw?'w':''}">${esc(tn(g[3]))}</span><b class="${aw?'w':''}">${f?g[5]:''}</b><small class="mut" style="grid-column:2/4;font-weight:500">${f?'Final':fmtDay(g[1])}</small></div>`}).join('')}
+ const wk=weekNow(),gs=HD.games.filter(g=>g[0]==wk);$('#wkTxt').innerHTML=gs.some(g=>LIVE[liveKey(g)])?`Week ${wk} · <span class="live">LIVE</span>`:`Week ${wk} · ${liveAt?'scores live from ESPN':'as of '+fmtDay(HD.asof)}`;
+ $('#wkRes').innerHTML=gs.map(g=>{const L=LIVE[liveKey(g)];if(L)return `<div class="mini-bug on">${LOGO(g[2])}<span>${esc(tn(g[2]))}</span><b>${L.a}</b>${LOGO(g[3])}<span>${esc(tn(g[3]))}</span><b>${L.h}</b><small style="grid-column:2/4;font-weight:700"><span class="live">LIVE</span> ${esc(L.d)}</small></div>`;const f=g[4]!=null,aw=f&&g[4]>g[5],hw=f&&g[5]>g[4];return `<div class="mini-bug">${LOGO(g[2])}<span class="${hw?'w':''}">${esc(tn(g[2]))}</span><b class="${hw?'w':''}">${f?g[4]:''}</b>${LOGO(g[3])}<span class="${aw?'w':''}">${esc(tn(g[3]))}</span><b class="${aw?'w':''}">${f?g[5]:''}</b><small class="mut" style="grid-column:2/4;font-weight:500">${f?'Final':fmtDay(g[1])}</small></div>`}).join('')}
 $('#v-home').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.go=='drive'){S.mode='drive';goPlay(cur)}else if(b.dataset.go=='challenge'){show('school')}else if(b.dataset.go=='games'){show('games');if(!S.games.length)openNew()}
  else if(b.dataset.les)openLesson(b.dataset.les);else if(b.dataset.loadg){const x=HD.games[+b.dataset.loadg];show('games');startGame(x[2],x[3],'Real',x[0])}});
@@ -471,6 +472,31 @@ function theme(){const i=S.team,[c,n,p,s]=TEAMS[i],r=document.documentElement.st
 let view='home';
 function show(v){view=v;$$('.view').forEach(x=>x.hidden=x.id!='v-'+v);$$('.side button').forEach(b=>b.setAttribute('aria-current',b.dataset.v==v));if(v=='games')renderGames();if(v=='school')renderSchool();if(v=='home')renderHome();if(v=='play'){renderDrive();renderCall()}scrollTo(0,0)}
 $$('.side button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+/* ---------- Live scores ----------
+   ESPN's public scoreboard, read straight from the iPad (it allows browser requests).
+   It is unofficial and can change without notice, so a failed read changes nothing:
+   the weekly data.js keeps showing. A final score is written into HD.games for this
+   session; a game in progress lives in LIVE with its quarter and clock.
+   Every 30 seconds while a game is on, every 10 minutes otherwise, and not at all
+   while the app is in the background. */
+const LIVE={};let liveAt=0,liveT=null;
+const liveKey=g=>HD.games.indexOf(g);
+function liveFind(ai,hi,iso){const t=Date.parse(iso);let best=null,bd=4*864e5;
+ for(const g of HD.games){if(g[2]!=ai||g[3]!=hi)continue;const d=Math.abs(Date.parse(g[1]+'T12:00:00Z')-t);if(d<bd){bd=d;best=g}}return best}
+async function pullLive(){clearTimeout(liveT);
+ if(document.hidden){liveT=setTimeout(pullLive,60000);return}
+ let on=false,ch=false;
+ try{const r=await fetch('https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard',{cache:'no-store'});if(!r.ok)throw new Error(r.status);const d=await r.json();
+  for(const e of d.events||[]){const c=e.competitions&&e.competitions[0];if(!c)continue;
+   const H=c.competitors.find(x=>x.homeAway=='home'),A=c.competitors.find(x=>x.homeAway=='away');if(!H||!A)continue;
+   const hi=ESPN.indexOf(H.team.abbreviation.toLowerCase()),ai=ESPN.indexOf(A.team.abbreviation.toLowerCase());if(hi<0||ai<0)continue;
+   const g=liveFind(ai,hi,e.date);if(!g)continue;const k=liveKey(g),st=e.status.type.state,as=+A.score||0,hs=+H.score||0;
+   if(st=='in'){on=true;const v={a:as,h:hs,d:e.status.type.shortDetail||''},o=LIVE[k];if(!o||o.a!=v.a||o.h!=v.h||o.d!=v.d){LIVE[k]=v;ch=true}}
+   else if(st=='post'){if(LIVE[k]){delete LIVE[k];ch=true}if(g[4]!==as||g[5]!==hs){g[4]=as;g[5]=hs;ch=true}}}
+  liveAt=Date.now();if(ch){renderHome();if(!$('#newForm').hidden)openNew()}
+  liveT=setTimeout(pullLive,on?30000:600000)}
+ catch(err){liveT=setTimeout(pullLive,120000)}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-liveAt>20000)pullLive()});
 function renderAll(){theme();renderDrive();renderCall();renderSchool();renderGames()}
 
 /* ---------- audio / tts / celebration ---------- */
@@ -496,6 +522,6 @@ function confetti(p,s,n=220){if(matchMedia('(prefers-reduced-motion: reduce)').m
  let f=0;(function tick(){x.clearRect(0,0,w,h);ps.forEach(q=>{q.x+=q.vx+Math.sin((f+q.r*30)/18)*.8;q.y+=q.vy;q.vy+=.04;q.r+=.12;x.save();x.translate(q.x,q.y);x.rotate(q.r);x.fillStyle=q.c;x.fillRect(-q.s/2,-q.s/4,q.s,q.s/2);x.restore()});if(++f<240)requestAnimationFrame(tick);else x.clearRect(0,0,w,h)})()}
 
 /* ---------- boot ---------- */
-renderAll();pick(cur);show('home');initSync();
+renderAll();pick(cur);show('home');initSync();pullLive();
 window.__huddle={S,show,goPlay};
 }
