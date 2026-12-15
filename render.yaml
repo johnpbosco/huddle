@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: huddle
+    runtime: static
+    staticPublishPath: .
+    buildCommand: ""
+    autoDeploy: true
+    headers:
+      - path: /*
+        name: Cache-Control
+        value: no-cache
