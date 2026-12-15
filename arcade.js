@@ -643,12 +643,12 @@ const RB={id:'rb',pos:'RB',title:'Break Tackles',len:90,ps:.56,label:'STIFF ARM'
 function rbPlay(){
  const lv=E.lv,p=choosePlay('rb');s.play=p;const F=pForm(p),los=s.losF,mt=myT();
  s.ph='pre';s.t=0;s.pre=s.n?1.05:1.6;s.n++;s.hp=[1,1,0][lv];s.juke=0;s.jcd=0;s.spin=0;s.scd=0;s.arm=0;s.acd=0;s.stum=0;s.ghosts=[];s.gain=0;s.shed=false;s.lastQ=99;s.ddir=1;
- s.holeLen=s.hole=Math.max(.9,[2.1,1.8,1.5][lv]/rampM());
+ s.holeLen=s.hole=Math.max(.9,[1.4,1.6,1.5][lv]/rampM());
  const ck=p.to,[cx,cy]=wStart(F,ck,los,1);
  s.car={k:ck,g:ck=='RB'?s.me:slotGuy(mt,ck),x:cx,y:cy,b:{x:cx,y:cy,path:wPath(p,ck,los,1),wi:0,wt:0},ox:0,tox:0,ph:0,mv:0,view:'b',mir:1};
  s.off=OLX.map((x,i)=>({role:'ol',x:PXf(x),y:los+16,num:String([71,65,60,62,74][i]),ph:i,view:'b'}));
  for(const k in F){if(k==ck)continue;const [x,y]=wStart(F,k,los,1);if(k=='QB')s.off.push({role:'qb',x,y,path:wPath(p,'QB',los,1),wi:0,wt:0,num:slotGuy(mt,'QB').num,view:'b'});else s.off.push({role:'blk',x,y,num:slotGuy(mt,k).num,ph:0,view:'b'})}
- const N=Math.min(11,[5,7,9][lv]+(Math.random()<.5?1:0)+(lv==2&&Math.random()<.5?1:0)+Math.floor(E.wins/3));
+ const N=Math.min(11,[6,7,9][lv]+(Math.random()<.5?1:0)+(lv==2&&Math.random()<.5?1:0)+Math.floor(E.wins/3));
  const ORDER=['DL','DL','LB','LB','S','S','DL','LB','CB','CB','DL'],SPOT={DL:[[255,-16],[345,-16],[210,-16],[390,-16]],LB:[[245,-82],[355,-82],[300,-74]],S:[[205,-190],[395,-190]],CB:[[70,-104],[530,-104]]},cnt={};
  s.dfn=ORDER.slice(0,N).map((role,i)=>{const j=cnt[role]=(cnt[role]||0)+1,sp=SPOT[role][j-1];return{side:'d',role,x:sp[0]+rnd(-10,10),y:los+sp[1]+rnd(-6,6),st:'set',react:{DL:0,LB:.15,S:.4,CB:.65}[role]+rnd(0,.15),num:s.dg[i%s.dg.length],ph:rnd(0,6),mv:0,view:'f',vx:0,vF:0,rot:0}});
  // who blocks whom: linemen take the front, the rest take the nearest man left in the box
