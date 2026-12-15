@@ -432,17 +432,55 @@ function openLesson(id){const l=LESSONS.find(x=>x.id==id),b=lessonBody(l),paras=
   r.querySelector('#finL').onclick=()=>{if(lessonDone(id))return closeSheet();S.lessons[id]=1;addXP(50,'Lesson complete');checkBadges();save();closeSheet();renderSchool();renderHome()}})}
 
 /* challenge */
-let CH=null,streak=0;
+let CH=null,streak=0;const CHSEEN=[];
+/* Four kinds of challenge, so School is not one defense question on repeat: read the
+   defense, call the play, name the formation or run/pass, and coach the situation.
+   The last dozen are remembered and not asked again. */
+const chPick=a=>a[Math.random()*a.length|0],shuf=a=>a.slice().sort(()=>Math.random()-.5);
+function chalForm(){const fs=Object.keys(FORMS).filter(f=>FORMS[f].lv<=Math.max(2,S.level)&&!FORMS[f].snap);
+ const p=chPick(PLAYS.filter(q=>fs.includes(q.f)&&(q.lv||1)<=Math.max(2,S.level)));
+ if(Math.random()<.5){const opts=shuf([p.f,...shuf(fs.filter(f=>f!=p.f)).slice(0,2)]);
+  return{key:'f'+p.id,tag:'name the formation',q:'What formation is this?',sub:'Look where the running backs and tight ends line up.',opts:opts.map(f=>FORMS[f].name),ans:FORMS[p.f].name,why:FORMS[p.f].desc,art:mini(p,'0 150 533 330'),play:p}}
+ const run=p.t!='pass';
+ return{key:'k'+p.id,tag:'run or pass',q:'Is this a run or a pass?',sub:`The yellow line is where the ball goes. Play: ${p.n}.`,opts:['Run','Pass'],ans:run?'Run':'Pass',why:p.desc||(run?'The ball carrier follows his blockers.':'Receivers run routes and the QB throws.'),art:mini(p,'0 150 533 330'),play:p}}
+function chalSit(){const T=[
+ ()=>{const y=30+(Math.random()*15|0);return{key:'s4go',q:`4th and inches at the other team's ${y}. What do you do?`,opts:['Go for it','Punt','Kick a field goal'],ans:'Go for it',why:'Less than a yard to go. A QB sneak almost always gets it, and a punt gives the ball away for very little.'}},
+ ()=>{const y=20+(Math.random()*15|0),d=6+(Math.random()*5|0);return{key:'s4punt',q:`4th and ${d} at your own ${y}. What do you do?`,opts:['Punt','Go for it','Kick a field goal'],ans:'Punt',why:'You are deep in your own end. If you miss, they start close to your end zone. Punt it far away.'}},
+ ()=>{const y=8+(Math.random()*12|0),d=5+(Math.random()*6|0);return{key:'s4fg',q:`4th and ${d} at the other team's ${y}. What do you do?`,opts:['Kick a field goal','Punt','Go for it'],ans:'Kick a field goal',why:'You are close enough for an easy kick, and that is a long way to go on one try. Take the 3 points.'}},
+ ()=>{const d=9+(Math.random()*7|0);return{key:'s3long',q:`3rd and ${d}. Run or pass?`,opts:['Pass','Run'],ans:'Pass',why:'You need a lot of yards. Runs usually get a few, so throw it past the sticks.'}},
+ ()=>({key:'s3short',q:'3rd and 1. What is the safest call?',opts:['A short run behind the big guys','A deep bomb','A punt'],ans:'A short run behind the big guys',why:'You only need one yard. Run where your blockers are biggest.'}),
+ ()=>{const sec=20+(Math.random()*30|0),up=7+(Math.random()*8|0);return{key:'skneel',q:`You are winning by ${up}. ${sec} seconds left, and you have the ball. What now?`,opts:['Kneel down','Throw a deep pass','Punt'],ans:'Kneel down',why:'The QB takes a knee, the clock keeps running, and nobody can fumble. Game over, you win!'}},
+ ()=>{const y=15+(Math.random()*10|0);return{key:'slastfg',q:`Losing by 2. 5 seconds left at the other team's ${y}. What now?`,opts:['Kick a field goal','Run up the middle','Kneel down'],ans:'Kick a field goal',why:'A field goal is 3 points. 3 is more than 2, so you win!'}},
+ ()=>({key:'sclock',q:'You are losing and need to stop the clock. Which play stops it?',opts:['An incomplete pass','A run up the middle','A QB kneel'],ans:'An incomplete pass',why:'When a pass hits the ground, the clock stops. Running out of bounds stops it too.'}),
+ ()=>({key:'sonside',q:'Losing by 6 with 1 minute left, and you must kick off. What kick?',opts:['Onside kick','Kick it deep','Fair catch'],ans:'Onside kick',why:'An onside kick goes just 10 yards so your team can try to grab it back.'}),
+ ()=>({key:'s2pt',q:'You just scored to get within 1 point. 0:00 on the clock. Kick or go for 2?',opts:['Go for 2','Kick the extra point'],ans:'Go for 2',why:'The kick only ties it. Two points wins the game, so go for it!'}),
+ ()=>({key:'sred',q:'You are at the 2-yard line. Which formation fits best?',opts:['Goal Line','Empty','Shotgun with 4 receivers'],ans:'Goal Line',why:'Goal Line puts big blockers in tight to push for the last two yards.'}),
+ ()=>({key:'stwomin',q:'Two minutes left, losing by 4, ball on your own 25. What do you call?',opts:['Quick passes to the sideline','Slow runs up the middle','Punt'],ans:'Quick passes to the sideline',why:'Catch it and step out of bounds to stop the clock. That is the two-minute drill.'}),
+ ()=>({key:'sblitz',q:'You see 6 defenders creeping up to the line. What is coming?',opts:['A blitz','A punt','A field goal'],ans:'A blitz',why:'Lots of rushers means a blitz. Throw it quick to the open man!'}),
+ ];const c=chPick(T)();return{...c,tag:'coach the situation',sub:'Think like a head coach.',opts:shuf(c.opts)}}
 function newChallenge(){
+ const r=Math.random(),lv1=S.level==1;
+ const kind=r<(lv1?.2:.25)?'read':r<(lv1?.45:.55)?'call':r<(lv1?.7:.75)?'form':'sit';
+ if(kind=='form'||kind=='sit'){const q=kind=='form'?chalForm():chalSit();
+  if(CHSEEN.includes(q.key)&&(newChallenge.n=(newChallenge.n||0)+1)<20)return newChallenge();newChallenge.n=0;
+  CHSEEN.push(q.key);if(CHSEEN.length>12)CHSEEN.shift();CH={type:'quiz',...q};return renderChal()}
  const covs=S.level>=3?['c2','c3','c4','man','blitz']:S.level==2?['c2','c3','man','blitz']:['c2','c3','blitz'];
- const cov=covs[Math.random()*covs.length|0],type=S.level==1||Math.random()<.35?'read':'call';
+ const cov=covs[Math.random()*covs.length|0],type=kind;
  const down=1+(Math.random()*3|0),dist=[2,4,6,8,10][Math.random()*5|0],ytg=12+(Math.random()*50|0);
- if(type=='read'){const opts=[cov,...covs.filter(c=>c!=cov).sort(()=>Math.random()-.5).slice(0,2)].sort(()=>Math.random()-.5);CH={type,cov,opts}}
+ if(type=='read'){if(CHSEEN.includes('r'+cov)&&(newChallenge.n=(newChallenge.n||0)+1)<20)return newChallenge();newChallenge.n=0;CHSEEN.push('r'+cov);if(CHSEEN.length>12)CHSEEN.shift();const opts=[cov,...covs.filter(c=>c!=cov).sort(()=>Math.random()-.5).slice(0,2)].sort(()=>Math.random()-.5);CH={type,cov,opts}}
  else{const pool=PLAYS.filter(p=>p.lv<=Math.max(2,S.level)&&p.t!='rpo'&&!(dist>=7&&down>=3&&p.t=='run'));const sc=pool.map(p=>[p,fit(p,cov)+(dist>=7&&p.t=='pass'?.1:0)+(dist<=2&&p.t=='run'?.15:0)]).sort((a,b)=>b[1]-a[1]);
-  const best=sc[0],bad=sc.filter(x=>x[1]<best[1]-.35&&x[0].f!=best[0].f||x[1]<best[1]-.5).sort(()=>Math.random()-.5).slice(0,2);if(bad.length<2)return newChallenge();
-  CH={type,cov,down,dist,ytg,opts:[best[0],...bad.map(x=>x[0])].sort(()=>Math.random()-.5),best:best[0]}}
+  const top=sc.filter(x=>x[1]>=sc[0][1]-.04&&!CHSEEN.includes('c'+x[0].id)),best=top.length?chPick(top):sc[0],bad=sc.filter(x=>x[1]<best[1]-.35&&x[0].f!=best[0].f||x[1]<best[1]-.5).sort(()=>Math.random()-.5).slice(0,2);if(bad.length<2)return newChallenge();
+  CHSEEN.push('c'+best[0].id);if(CHSEEN.length>12)CHSEEN.shift();CH={type,cov,down,dist,ytg,opts:[best[0],...bad.map(x=>x[0])].sort(()=>Math.random()-.5),best:best[0]}}
  renderChal()}
 function renderChal(){if(!CH)newChallenge();const c=CH,box=$('#chal');
+ if(c.type=='quiz'){
+  box.innerHTML=`<div><div class="dim" style="font-size:13px;font-weight:700">Coach's Challenge · ${c.tag}</div><h2>${esc(c.q)}</h2><p class="mut">${esc(c.sub)} ${streak?`<span class="streak">Streak ${streak}</span>`:''}</p><div class="qopts" id="chOpts">${c.opts.map((o,i)=>`<button data-o="${i}">${esc(o)}</button>`).join('')}</div><div id="chFb"></div></div><div>${c.art?`<div class="chart">${c.art}</div>`:`<div class="chsit"><b>${esc(c.tag)}</b></div>`}</div>`;
+  $('#chOpts').onclick=e=>{const b=e.target.closest('button');if(!b||CH.done)return;CH.done=1;const ok=c.opts[+b.dataset.o]==c.ans;
+   $$('#chOpts button').forEach((x,i)=>x.classList.add(c.opts[i]==c.ans?'right':x==b?'wrong':'z'));
+   if(ok){streak++;S.stats.chal++;addXP(25+Math.min(streak,5)*5,'Challenge')}else streak=0;
+   $('#chFb').innerHTML=`<div class="fb"><b style="color:${ok?'var(--good)':'var(--bad)'}">${ok?'✓':'✗'}</b> ${esc((ok?'Right! ':`It's ${c.ans}. `)+c.why)}</div><div class="ctl"><button class="acc" id="chNext">Next challenge</button>${c.play?'<button id="chRun">Run it on the field</button>':''}</div>`;
+   $('#chNext').onclick=newChallenge;const rr=$('#chRun');if(rr)rr.onclick=()=>{S.mode='practice';goPlay(c.play)};save()};
+  return}
  const left=c.type=='read'?`<div class="dim" style="font-size:13px;font-weight:700">Coach's Challenge · read the defense</div><h2>What defense is this?</h2><p class="mut">Look at the safeties before the snap. ${streak?`<span class="streak">Streak ${streak}</span>`:''}</p><div class="qopts" id="chOpts">${c.opts.map(o=>`<button data-o="${o}">${COVN[o]}</button>`).join('')}</div><div id="chFb"></div>`
  :`<div class="dim" style="font-size:13px;font-weight:700">Coach's Challenge · call the play</div><h2>Your call, Coach</h2><div class="situ"><span>${ord(c.down)} & ${c.dist}</span><span>Ball on ${ballOn(c.ytg)}</span><span>Defense: ${COVN[c.cov]}</span></div>${streak?`<span class="streak">Streak ${streak}</span>`:''}<div class="opts" id="chOpts">${c.opts.map((p,i)=>`<button data-o="${i}">${mini(p)}<div>${esc(p.n)}</div></button>`).join('')}</div><div id="chFb"></div>`;
  box.innerHTML=`<div>${left}</div><div>${covSVG(c.cov,c.type=='call'?c.best.f:'f11',true)}</div>`;
