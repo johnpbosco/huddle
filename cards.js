@@ -112,6 +112,8 @@ function shutter(t){noise(t,.05,{f:3500,q:.7,v:.35,att:.002});noise(t+.07,.06,{f
 function flash(){if(RM())return;const f=document.createElement('div');f.className='cd-flashx';document.body.appendChild(f);setTimeout(()=>f.remove(),900)}
 /* one sound per rarity, each a clear step up from the last */
 function revealSnd(r,c){const t=now()+.02;
+ /* real recorded crowd and impacts under the synthesized chimes (sounds.js) */
+ if(window.HUD&&HUD.sfx)try{HUD.sfx(['reward_common','reward_rare','reward_epic','reward_legendary'][Math.min(r,3)])}catch(e){}
  if(r==0){pop(t);chime(1047,t+.06,.1,.9);return}
  if(r==1){chime(1319,t,.13,1);chime(1760,t+.14,.13,1.3);sparkle(t+.2,10,.8);return}
  if(r==2){const N=[[392,.0,.12],[523,.12,.12],[659,.24,.12],[784,.36,.75]];N.forEach(([f,o,d])=>{brass(f,t+o,d,.055);brass(f/2,t+o,d,.03)});

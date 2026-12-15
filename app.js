@@ -609,9 +609,9 @@ function renderAll(){theme();renderDrive();renderCall();renderSchool();renderGam
 let ac=null,TTS=null;
 function audio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state=='suspended')ac.resume()}catch(e){}}
 function tone(f,t,len,type='sine',g0=.08){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(g0,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len+.05);return o}
-function whistle(){if(!ac)return;try{const t=ac.currentTime,o=tone(2900,t,.35,'sine',.05);const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=28;lg.gain.value=90;l.connect(lg).connect(o.frequency);l.start(t);l.stop(t+.4)}catch(e){}}
-function horn(){if(!ac)return;try{const t0=ac.currentTime;[392,523,659,784,659,784].forEach((f,i)=>tone(f,t0+i*.15,i==5?.7:.14,'sawtooth',.08))}catch(e){}}
-function crowd(){if(!ac)return;try{const len=2.5,b=ac.createBuffer(1,ac.sampleRate*len,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;s.buffer=b;f.type='bandpass';f.frequency.value=900;f.Q.value=.6;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.4);g.gain.exponentialRampToValueAtTime(.001,t+len);s.connect(f).connect(g).connect(ac.destination);s.start(t)}catch(e){}}
+function whistle(){if(window.HUD&&HUD.sfx&&HUD.sfx.ok('whistle')){HUD.sfx('whistle',{dur:.35});return}if(!ac)return;try{const t=ac.currentTime,o=tone(2900,t,.35,'sine',.05);const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=28;lg.gain.value=90;l.connect(lg).connect(o.frequency);l.start(t);l.stop(t+.4)}catch(e){}}
+function horn(){if(window.HUD&&HUD.sfx&&HUD.sfx.ok('airhorn')){HUD.sfx('airhorn');return}if(!ac)return;try{const t0=ac.currentTime;[392,523,659,784,659,784].forEach((f,i)=>tone(f,t0+i*.15,i==5?.7:.14,'sawtooth',.08))}catch(e){}}
+function crowd(){if(window.HUD&&HUD.sfx&&HUD.sfx.ok('roar')){HUD.sfx('roar');return}if(!ac)return;try{const len=2.5,b=ac.createBuffer(1,ac.sampleRate*len,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;s.buffer=b;f.type='bandpass';f.frequency.value=900;f.Q.value=.6;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.4);g.gain.exponentialRampToValueAtTime(.001,t+len);s.connect(f).connect(g).connect(ac.destination);s.start(t)}catch(e){}}
 if('speechSynthesis' in window){TTS=window.speechSynthesis;$('#ttsBtn').hidden=false}
 function speak(t){if(!S.tts||!t)return;if(HUD.announcer)return HUD.announcer(t);if(!TTS)return;try{TTS.cancel();const u=new SpeechSynthesisUtterance(t.slice(0,600));u.rate=1.08;TTS.speak(u)}catch(e){}}
 let celeT=0;
@@ -621,7 +621,7 @@ function celebrate(ti,line,name){queueMicrotask(()=>HUD.emit('celebrate',{team:t
  $('#stage .num').textContent=(name&&jersey(ti,name))||1+Math.floor(Math.random()*89);$('#celeWho').textContent=line||'';const cid=espnId(ti,name),cimg=$('#celeShot');cimg.hidden=!cid;if(cid)cimg.src=shotUrl(cid);
  const mode=['spike','dance','leap'][Math.random()*3|0];st.setAttribute('class','');void st.getBBox();st.setAttribute('class',mode);
  clearTimeout(celeT);if(mode=='spike')celeT=setTimeout(()=>st.setAttribute('class','dance'),1700);
- o.hidden=false;horn();crowd();confetti(p,cs)}
+ o.hidden=false;if(window.HUD&&HUD.sfx&&HUD.sfx.ok('roar'))HUD.sfx('touchdown');else{horn();crowd()}confetti(p,cs)}
 $('#celeX').onclick=()=>{$('#cele').hidden=true;clearTimeout(celeT);if(view=='play'&&!running&&!editing&&sim&&sim.done)setup(cur,pickCov())};
 function confetti(p,s,n=220){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const cv=$('#conf'),x=cv.getContext('2d'),w=cv.width=innerWidth,h=cv.height=innerHeight,cols=[s,'#ffffff',s,p,'#ffffff'];
  const ps=Array.from({length:n},()=>({x:Math.random()*w,y:-20-Math.random()*h*.7,vx:Math.random()*4-2,vy:2+Math.random()*4,r:Math.random()*6.3,s:6+Math.random()*9,c:cols[Math.random()*5|0]}));

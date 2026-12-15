@@ -1,7 +1,9 @@
 /* broadcast.js: the broadcast package and the announcer.
    Three intro themes, the kickoff splash, stingers on Game Center calls, a sound board
    for backyard games, and an excited announcer voice. Reaches the app only through window.HUD.
-   Every sound is Web Audio synthesis and every melody here is original. */
+   The music is Web Audio synthesis and every melody here is original. The crowd, horns, whistles,
+   hits and booms are real recordings played through HUD.sfx (sounds.js); without sounds.js every
+   one of them falls back to its synthesized version. */
 (()=>{
 'use strict';
 if(!window.HUD)return;
@@ -159,49 +161,71 @@ function highlightShow(o,t){riser(o,t,1);cymSwell(o,t+.1,.9,.8);const H1=t+1;
  return{len:4+2.2,hit:1,end:4}}
 const THEMES={prime:{name:'Prime Time',banner:'TONIGHT',fn:primeTime},kickoff:{name:'Sunday Kickoff',banner:'THIS AFTERNOON',fn:sundayKickoff},highlight:{name:'Highlight Show',banner:'GAME DAY',fn:highlightShow}};
 
+/* ---------- the real recordings (sounds.js) ---------- */
+const REAL=()=>typeof H.sfx=='function';
+function rs(name,o,t,opts){if(!REAL()||(H.sfx.ok&&!H.sfx.ok(name)))return null;try{return H.sfx(name,Object.assign({dest:o,when:t},opts||{}))}catch(e){return null}}
+function warm(){if(REAL()&&H.sfx.preload)try{H.sfx.preload()}catch(e){}}
+
 let cur=null;
-function stopTheme(fade=.4){if(!cur||!A)return;const b=cur.b,t=now();try{b.gain.cancelScheduledValues(t);b.gain.setValueAtTime(b.gain.value,t);b.gain.linearRampToValueAtTime(0,t+fade);setTimeout(()=>{try{b.disconnect()}catch(e){}},fade*1000+100)}catch(e){}cur=null}
+function stopTheme(fade=.4){if(!cur||!A)return;if(cur.bed)cur.bed.stop(fade);const b=cur.b,t=now();try{b.gain.cancelScheduledValues(t);b.gain.setValueAtTime(b.gain.value,t);b.gain.linearRampToValueAtTime(0,t+fade);setTimeout(()=>{try{b.disconnect()}catch(e){}},fade*1000+100)}catch(e){}cur=null}
+/* every theme plays over a real stadium crowd: the bed loop under it, a cheer on the hit, a roar on the last chord */
 function playTheme(k){if(!THEMES[k])k='prime';stopTheme(.15);const b=bus(.8,.35);if(!b)return null;const t=now()+.06,info=THEMES[k].fn(b,t);cur={b,k,end:t+info.len};
+ if(REAL()){const cb=bus(1,.12),bed=rs('bed',cb,t,{loop:true,fade:1,volume:.9}),hs=[bed,rs('cheer',cb,t+info.hit,{volume:.55}),rs('roar',cb,t+info.end-.05,{volume:.7})];
+  cur.bed={stop:f=>hs.forEach(h=>h&&h.stop(f))};setTimeout(()=>{if(bed)bed.stop(1.6)},Math.max(0,info.len-1.4)*1000)}
  setTimeout(()=>{if(cur&&cur.b===b)cur=null},info.len*1000+200);return info}
 
 /* ---------- stingers on Game Center calls ---------- */
 function play(fn){const b=bus(.85,.3);if(!b)return;fn(b,now()+.03)}
+/* Each stinger keeps its original synthesized music and puts the real stadium on top of it.
+   rs() returns null without sounds.js, and then the synthesized crowd, whistle and hits play instead. */
 const STING={
- /* The celebration already plays horn() (a C major arpeggio) and crowd(): this sits under it. */
- tdUnder:(o,t)=>{boom(o,t,.6);timpani(o,t,'C3',.7,.8);timpani(o,t+.6,'G2',.7,.8);timpani(o,t+.75,'C3',1,1.6);cymbal(o,t+.75,2,.8);chord(o,t+.72,['C3','G3','C4','E4'],.9,.55,{v:2,dark:.5})},
+ /* The celebration is on screen: a TD is the boom, the roar and the air horn (the 'touchdown' combo
+    plays once even if the celebration asks for it too), with the timpani and brass under it. */
+ tdUnder:(o,t)=>{if(!rs('touchdown',o,t))boom(o,t,.6);timpani(o,t,'C3',.7,.8);timpani(o,t+.6,'G2',.7,.8);timpani(o,t+.75,'C3',1,1.6);cymbal(o,t+.75,2,.8);chord(o,t+.72,['C3','G3','C4','E4'],.9,.55,{v:2,dark:.5})},
  /* No celebration (a quiet TD), so the stinger carries the moment on its own. */
  tdFull:(o,t)=>{['C5','C5','C5'].forEach((n,i)=>{brass(o,t+i*.12,n,.09,.9);timpani(o,t+i*.12,'G2',.5+i*.15,.5)});
-  const T=t+.36;brass(o,T,'G5',1,1);chord(o,T,['C4','E4','G4'],1,.7);brass(o,T,'C3',1,.6,{v:2,dark:.5});timpani(o,T,'C3',1,1.6);boom(o,T,.9);cymbal(o,T,2,1);crowd(o,t,1.2,.25,.3,1.2)},
- xp:(o,t)=>{bell(o,t,'E6',1,1.6);bell(o,t+.12,'A6',1.1,1.4)},
- two:(o,t)=>{brass(o,t,'G4',.1,.8);brass(o,t+.12,'C5',.6,.9);chord(o,t+.12,['E4','G4'],.6,.6);timpani(o,t+.12,'C3',.9,1);cymbal(o,t+.12,1.2,.6);crowd(o,t,.8,.2,.25,1)},
- fg:(o,t)=>{brass(o,t,'D5',.13,.85);brass(o,t+.16,'G5',.13,.9);brass(o,t+.32,'B5',.75,1);chord(o,t+.32,['G3','D4','G4'],.75,.6);timpani(o,t+.32,'G2',1,1.2);bell(o,t+.32,'G6',1.2,.6);cymbal(o,t+.32,1.4,.6);crowd(o,t+.2,.9,.22,.3,1)},
- saf:(o,t)=>{timpani(o,t,'G2',.9,.6);timpani(o,t+.18,'G2',1,.6);chord(o,t,['G3','Bb3','D4'],.2,.7);chord(o,t+.3,['G3','B3','D4','G4'],.8,.85);brass(o,t+.3,'D5',.8,.9);cymbal(o,t+.3,1.5,.8);boom(o,t+.3,.7);crowd(o,t+.1,1,.24,.3,1)},
- turnover:(o,t)=>{for(let i=0;i<10;i++)snare(o,t+i*.045,.3+i*.06);const T=t+.48;kick(o,T,1);cymbal(o,T,1.6,1);chord(o,T,['Bb3','D4','F4','Bb4'],.2,.9);chord(o,T+.25,['C4','E4','G4','C5'],.8,1);brass(o,T+.25,'C3',.8,.6,{v:2,dark:.5});crowd(o,t+.3,.9,.28,.25,1.1)},
- pen:(o,t)=>{whistleBlast(o,t,.16);whistleBlast(o,t+.24,.4);brass(o,t+.75,'Eb3',.22,.6,{v:2,dark:.25});brass(o,t+1.02,'D3',.45,.55,{v:2,dark:.2})},
- sack:(o,t)=>{kick(o,t,1);tom(o,t,'A1',1);boom(o,t,1,1);const g=amp(0),n=noise(t,t+.4),lp=filt('lowpass',380);hitEnv(g,t,.6,.35,.002);n.connect(lp).connect(g).connect(o);
-  chord(o,t+.05,['C3','F#3'],.35,.6,{v:2,dark:.4});chorusVowel(o,t+.25,.7,170,320,800,.5,.85)},
- big:(o,t)=>{riser(o,t,.45,.8);const T=t+.45;kick(o,T,1);cymbal(o,T,1.5,.9);schord(o,T,['D4','F#4','A4','D5'],.5,.9);brass(o,T,'A5',.5,.85);crowd(o,t+.2,1,.25,.3,1.1)}
+  const T=t+.36;brass(o,T,'G5',1,1);chord(o,T,['C4','E4','G4'],1,.7);brass(o,T,'C3',1,.6,{v:2,dark:.5});timpani(o,T,'C3',1,1.6);cymbal(o,T,2,1);
+  if(!rs('touchdown',o,T-.05)){boom(o,T,.9);crowd(o,t,1.2,.25,.3,1.2)}},
+ xp:(o,t)=>{bell(o,t,'E6',1,1.6);bell(o,t+.12,'A6',1.1,1.4);rs('cheer',o,t+.05,{volume:.45})},
+ two:(o,t)=>{brass(o,t,'G4',.1,.8);brass(o,t+.12,'C5',.6,.9);chord(o,t+.12,['E4','G4'],.6,.6);timpani(o,t+.12,'C3',.9,1);cymbal(o,t+.12,1.2,.6);
+  if(!rs('cheer',o,t,{volume:.85}))crowd(o,t,.8,.2,.25,1);else rs('airhorn',o,t+.4,{volume:.45})},
+ fg:(o,t)=>{const r=rs('fieldgoal',o,t),d=r?.22:0;brass(o,t+d,'D5',.13,.85);brass(o,t+d+.16,'G5',.13,.9);brass(o,t+d+.32,'B5',.75,1);chord(o,t+d+.32,['G3','D4','G4'],.75,.6);timpani(o,t+d+.32,'G2',1,1.2);bell(o,t+d+.32,'G6',1.2,.6);cymbal(o,t+d+.32,1.4,.6);
+  if(!r)crowd(o,t+.2,.9,.22,.3,1)},
+ saf:(o,t)=>{timpani(o,t,'G2',.9,.6);timpani(o,t+.18,'G2',1,.6);chord(o,t,['G3','Bb3','D4'],.2,.7);chord(o,t+.3,['G3','B3','D4','G4'],.8,.85);brass(o,t+.3,'D5',.8,.9);cymbal(o,t+.3,1.5,.8);
+  if(rs('tackle',o,t)){rs('boom',o,t+.3,{volume:.6});rs('roar',o,t+.15,{volume:.75,dur:2.6,})}else{boom(o,t+.3,.7);crowd(o,t+.1,1,.24,.3,1)}},
+ turnover:(o,t)=>{for(let i=0;i<10;i++)snare(o,t+i*.045,.3+i*.06);const T=t+.48;kick(o,T,1);cymbal(o,T,1.6,1);chord(o,T,['Bb3','D4','F4','Bb4'],.2,.9);chord(o,T+.25,['C4','E4','G4','C5'],.8,1);brass(o,T+.25,'C3',.8,.6,{v:2,dark:.5});
+  if(!rs('turnover',o,t+.3))crowd(o,t+.3,.9,.28,.25,1.1)},
+ pen:(o,t)=>{if(rs('whistle',o,t,{dur:.2}))rs('whistle',o,t+.3,{dur:.62});else{whistleBlast(o,t,.16);whistleBlast(o,t+.24,.4)}
+  brass(o,t+.75,'Eb3',.22,.6,{v:2,dark:.25});brass(o,t+1.02,'D3',.45,.55,{v:2,dark:.2})},
+ sack:(o,t)=>{kick(o,t,1);tom(o,t,'A1',1);chord(o,t+.05,['C3','F#3'],.35,.6,{v:2,dark:.4});
+  if(rs('sack',o,t)){rs('boom',o,t,{volume:.55})}else{boom(o,t,1,1);const g=amp(0),n=noise(t,t+.4),lp=filt('lowpass',380);hitEnv(g,t,.6,.35,.002);n.connect(lp).connect(g).connect(o);chorusVowel(o,t+.25,.7,170,320,800,.5,.85)}},
+ big:(o,t)=>{riser(o,t,.45,.8);const T=t+.45;kick(o,T,1);cymbal(o,T,1.5,.9);schord(o,T,['D4','F#4','A4','D5'],.5,.9);brass(o,T,'A5',.5,.85);
+  if(!rs('bigplay',o,T-.1))crowd(o,t+.2,1,.25,.3,1.1)}
 };
 const EVSTING={rtd:'td',ptd:'td',dtd:'td',xp:'xp',two:'two',fg:'fg',saf:'saf',safety:'saf',int:'turnover',fum:'turnover',pen:'pen',sack:'sack',big:'big'};
 function stinger(ev,quiet){let k=EVSTING[ev];if(!k)return;if(k=='td')k=quiet?'tdFull':'tdUnder';play(STING[k])}
 
 /* ---------- sound board sounds ---------- */
+/* Every pad plays the real recording; the synthesized version is the fallback without sounds.js. */
 const BOARD={
- roar:(o,t)=>crowd(o,t,3,.38,.5,1.6,{bright:1.2}),
- defense:(o,t)=>{const B=.42;crowd(o,t,6.6,.12,.6,1);for(let r=0;r<4;r++){const s=t+r*4*B;
+ roar:(o,t)=>{if(!rs('roar',o,t))crowd(o,t,3,.38,.5,1.6,{bright:1.2})},
+ /* the chant is synthesized; the claps (B=.42, the same beat as the 'defense' combo) and the crowd are real */
+ defense:(o,t)=>{const B=.42,real=rs('defense',o,t);if(!real)crowd(o,t,6.6,.12,.6,1);for(let r=0;r<4;r++){const s=t+r*4*B;
   hiss(o,s,.03,300,.6);chorusVowel(o,s,B*.8,240,300,2300,1);hiss(o,s+B-.06,.07,2400,.8);chorusVowel(o,s+B,B*.75,190,560,1750,1,.95);hiss(o,s+B*1.7,.14,4800,.9);
-  crowdClap(o,s+2*B,1);crowdClap(o,s+3*B,1);kick(o,s+2*B,.35);kick(o,s+3*B,.35)}},
- whistle:(o,t)=>{whistleBlast(o,t,.18);whistleBlast(o,t+.28,.55)},
- first:(o,t)=>{bell(o,t,'C6',1.2,1.5);bell(o,t+.14,'G6',1.2,1.4);bell(o,t+.28,'C7',1.6,1.3);cymSwell(o,t,.3,.3);crowd(o,t+.2,1,.18,.3,1)},
- horn:(o,t)=>{airhorn(o,t,.22);airhorn(o,t+.32,.22);airhorn(o,t+.64,1)},
- drums:(o,t)=>{const S=.107,pat='x.x.xxx.x.x.xxxx'+'x..xx..xx.xxrrrr'+'x.x.xxx.x.x.xxxx'+'rrrrrrrrxxxxXX.X';
+  if(!real){crowdClap(o,s+2*B,1);crowdClap(o,s+3*B,1)}kick(o,s+2*B,.35);kick(o,s+3*B,.35)}},
+ whistle:(o,t)=>{if(rs('whistle',o,t,{dur:.2}))rs('whistle',o,t+.3,{dur:.7});else{whistleBlast(o,t,.18);whistleBlast(o,t+.28,.55)}},
+ first:(o,t)=>{bell(o,t,'C6',1.2,1.5);bell(o,t+.14,'G6',1.2,1.4);bell(o,t+.28,'C7',1.6,1.3);cymSwell(o,t,.3,.3);if(!rs('cheer',o,t+.2))crowd(o,t+.2,1,.18,.3,1)},
+ horn:(o,t)=>{if(!rs('airhorn',o,t)){airhorn(o,t,.22);airhorn(o,t+.32,.22);airhorn(o,t+.64,1)}},
+ td:(o,t)=>{if(!rs('touchdown',o,t,{force:true})){boom(o,t,1);crowd(o,t,3,.38,.4,1.6,{bright:1.2});airhorn(o,t+.3,1)}},
+ drums:(o,t)=>{if(rs('drumline',o,t)){rs('drumroll',o,t+3.55);return}const S=.107,pat='x.x.xxx.x.x.xxxx'+'x..xx..xx.xxrrrr'+'x.x.xxx.x.x.xxxx'+'rrrrrrrrxxxxXX.X';
   for(let i=0;i<pat.length;i++){const c=pat[i],s=t+i*S;if(c=='x')snare(o,s,i%4==0?1:.6);if(c=='X')snare(o,s,1.1);if(c=='r'){snare(o,s,.5);snare(o,s+S/2,.45)}
    if(i%8==0)kick(o,s,.9);if(i%16==6||i%16==14)tom(o,s,i%32<16?'D3':'A2',.8);if(i>=56&&i%2==0)tom(o,s,['E3','C3','A2','F2'][(i/2)%4],.9)}
   cymbal(o,t+pat.length*S,1.6,1);kick(o,t+pat.length*S,1)},
- /* the traditional bugle "charge" call (public domain) on a ballpark organ, then the crowd */
- charge:(o,t)=>{const T=.17;[['G4',0,.15],['C5',T,.15],['E5',2*T,.15],['G5',3*T,.3],['E5',5*T,.15],['G5',6*T,.9]].forEach(([n,d,l])=>{organ(o,t+d,n,l);organ(o,t+d,f(n)/2,l,.6)});
+ /* the traditional bugle "charge" call (public domain): the U.S. Air Force band recording, then the real crowd;
+    without sounds.js, a synthesized ballpark organ */
+ charge:(o,t)=>{if(rs('charge',o,t)){rs('roar',o,t+5.3,{volume:.8});return}const T=.17;[['G4',0,.15],['C5',T,.15],['E5',2*T,.15],['G5',3*T,.3],['E5',5*T,.15],['G5',6*T,.9]].forEach(([n,d,l])=>{organ(o,t+d,n,l);organ(o,t+d,f(n)/2,l,.6)});
   const C=t+6*T+1;chorusVowel(o,C,.55,210,760,1250,1.1,.92);hiss(o,C-.04,.06,2500,.7);crowd(o,C+.1,1.6,.32,.25,1.4)},
- boo:(o,t)=>boo(o,t,2.6)
+ boo:(o,t)=>{if(!rs('boo',o,t))boo(o,t,2.6)}
 };
 function board(k){const b=bus(.9,.28);if(!b)return;BOARD[k](b,now()+.03)}
 
@@ -288,7 +312,8 @@ function splash(g,themeKey){if(!g||!TEAMS[g.a]||!TEAMS[g.b])return;if(SP)closeSp
   <div class="bc-foot"><div class="bc-chips"><span class="bc-l">Music:</span>${Object.entries(THEMES).map(([key,t])=>`<button data-th="${key}" aria-pressed="${key==k}">${t.name}</button>`).join('')}</div>
   <div class="bc-chips"><button data-def aria-pressed="${cfg().theme==k}">${cfg().theme==k?'Every game uses this':'Use for every game'}</button></div><div class="bc-skip">Tap anywhere to skip</div></div><div class="bc-bar"><i></i></div>`;
  document.body.appendChild(el);
- const info=playTheme(k);if(A&&info){const b=bus(.9,.25);crowd(b,now()+.05,Math.max(3.5,info.end-.2),.16,1.8,2)}
+ /* playTheme puts the real crowd under the music (and an air horn after the last chord); without sounds.js the synthesized crowd does it */
+ const info=playTheme(k);if(A&&info){const b=bus(.9,.25);if(!REAL()||!H.sfx.ok('bed'))crowd(b,now()+.05,Math.max(3.5,info.end-.2),.16,1.8,2);else rs('airhorn',b,now()+.06+info.end+.2,{volume:.5})}
  const hit=info?info.hit:1,close=Math.min(7.6,Math.max(5.6,(info?info.end:5)+.7));
  el.querySelector('.bc-banner span').style.animationDelay=hit+'s';el.querySelector('.bc-banner small').style.animationDelay=(hit+.3)+'s';el.querySelector('.bc-bar i').style.animationDuration=close+'s';
  if(!RM())setTimeout(()=>{if(SP&&SP.el===el)el.classList.add('bc-shake')},hit*1000+80);
@@ -311,7 +336,11 @@ function voiceScore(v){let s=0;const n=v.name;if(!/^en/i.test(v.lang))return -99
 function voices(){if(!TTS)return[];return TTS.getVoices().filter(v=>/^en/i.test(v.lang)).sort((a,b)=>voiceScore(b)-voiceScore(a)||a.name.localeCompare(b.name))}
 function pickVoice(){const vs=voices(),want=cfg().voice;return(want&&vs.find(v=>v.voiceURI==want||v.name==want))||vs.find(v=>voiceScore(v)>-100)||null}
 let bed=null,bedT=0;
-function bedStart(){const b=bus(.9,.25);if(!b)return null;const t=now(),c=crowdRaw(b,t,{max:40});c.g.gain.setValueAtTime(.0001,t);c.g.gain.linearRampToValueAtTime(.05,t+.6);return c}
+/* the crowd under the announcer: the real stadium bed loop when sounds.js has it (c.g is what bedLevel rides) */
+function bedStart(){const b=bus(.9,.25);if(!b)return null;const t=now();let c;
+ if(REAL()&&H.sfx.ok('bed')){const g=amp(0),k=amp(2.4);g.connect(k).connect(b);const h=rs('bed',g,t,{loop:true});c={g,stop(at){if(h)h.stop(Math.max(.05,at-now()))}}}
+ else c=crowdRaw(b,t,{max:40});
+c.g.gain.setValueAtTime(.0001,t);c.g.gain.linearRampToValueAtTime(.05,t+.6);return c}
 function bedLevel(v,sec){if(!bed||!A)return;const t=now(),g=bed.g.gain;g.cancelScheduledValues(t);g.setValueAtTime(Math.max(g.value,.0001),t);g.linearRampToValueAtTime(v,t+sec)}
 function bedOff(){if(!bed||!A)return;const c=bed,t=now(),g=c.g.gain;bed=null;clearTimeout(bedT);g.cancelScheduledValues(t);g.setValueAtTime(Math.max(g.value,.0001),t);g.exponentialRampToValueAtTime(.0005,t+1.8);c.stop(t+2)}
 let ctx=null;
@@ -348,9 +377,9 @@ function announce(text,c){if(!TTS||!text)return;try{TTS.cancel()}catch(e){}
 H.announcer=text=>{queueMicrotask(()=>announce(text,takeCtx()))};
 
 /* ---------- HUD hooks ---------- */
-H.on('call',d=>{if(!d)return;noteCtx({ev:d.ev,y:d.y});if(cfg().stingers)stinger(d.ev,d.quiet)});
+H.on('call',d=>{if(!d)return;warm();noteCtx({ev:d.ev,y:d.y});if(cfg().stingers)stinger(d.ev,d.quiet)});
 H.on('play',d=>{if(d)noteCtx({kind:d.kind,yds:d.yds})});
-H.on('gamestart',g=>{if(cfg().splash)splash(g)});
+H.on('gamestart',g=>{warm();if(cfg().splash)splash(g)});
 
 /* ---------- sound board (Game Center) ---------- */
 const IC={
@@ -364,9 +393,10 @@ const IC={
  boo:'<path d="M7 14V4M7 14l4 6c1 1 3 .5 3-1v-4h5a2 2 0 0 0 2-2.3l-1-6A2 2 0 0 0 18 5H7"/><path d="M3 4h4v10H3z"/>',
  note:'<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
  stop:'<rect x="6" y="6" width="12" height="12" rx="2"/>',
+ td:'<path d="M4 4l16 16M20 4L4 20"/><path d="M7 21h10M7 3h10"/>',
  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'
 };
-const PADS=[['roar','Crowd roar'],['defense','DE-FENSE!'],['whistle','Whistle'],['first','First down'],['horn','Air horn'],['drums','Drum line'],['charge','Charge!'],['boo','Boo']];
+const PADS=[['roar','Crowd roar'],['defense','DE-FENSE!'],['whistle','Whistle'],['first','First down'],['horn','Air horn'],['drums','Drum line'],['charge','Charge!'],['td','Touchdown!'],['boo','Boo']];
 const fab=document.createElement('button');fab.className='bc-fab';fab.setAttribute('aria-label','Open the sound board');
 fab.innerHTML=`<svg viewBox="0 0 24 24">${IC.horn}</svg>Sounds`;document.body.appendChild(fab);
 const gamesShown=()=>{const v=document.getElementById('v-games');return!!v&&!v.hidden};
@@ -404,7 +434,7 @@ function renderSettings(){sheetOpen='voice';const s=cfg(),vs=voices(),chosen=pic
    if(b.dataset.test!=null){const keep=s.voice;if(b.dataset.test)s.voice=b.dataset.test;else delete s.voice;sample();if(keep)s.voice=keep;else delete s.voice}})})}
 function sample(){const team=TEAMS[H.state().team]||TEAMS[28];core();announce(`Here he comes, 35 yards out... TOUCHDOWN, ${team[1]}!`,{ev:'rtd',y:35})}
 if(TTS&&TTS.addEventListener)TTS.addEventListener('voiceschanged',()=>{if(sheetOpen=='voice'&&sheetVisible())renderSettings()});
-fab.onclick=()=>{core();openBoard()};
+fab.onclick=()=>{core();warm();openBoard()};
 
 /* handy for tests and for other feature files */
 window.__broadcast={playTheme,stopTheme,stinger,board,splash,announce,voices,segments,buildUp,THEMES};
