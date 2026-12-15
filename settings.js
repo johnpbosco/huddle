@@ -15,7 +15,7 @@ const GEAR='<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.
 
 const sec=HUD.addView({id:'settings',label:'Settings',icon:GEAR,before:'team',html:`
  <div class="vh"><h1>Settings</h1></div>
- <div class="card sec"><h3>Sound</h3><div id="stSw"></div></div>
+ <div class="card sec"><h3>Sound</h3><div id="stSw"></div><div id="stMu"></div></div>
  <div class="card sec"><h3>Broadcast</h3><p class="mut" style="font-size:14px;margin:0">The kickoff music, the big-call sounds and the announcer's voice.</p><div id="stBc"></div></div>`,
  onShow:render});
 /* Settings sits after Team, at the end of the list */
@@ -31,6 +31,7 @@ function render(){
  sec.querySelector('#stSw').innerHTML=
   (hasTTS?sw('tts','Announcer voice','Calls the big plays out loud in the Broadcast Booth and in Matchup.',!!S.tts):'')+
   sw('arcade','Arcade sounds','Whistles, hits, crowds and catches in the four Arcade games.',!ar.mute);
+ const mu=sec.querySelector('#stMu');if(window.__music&&__music.renderSettings)__music.renderSettings(mu);else mu.innerHTML='';
  const bc=sec.querySelector('#stBc');
  if(window.__broadcast&&__broadcast.renderSettings)__broadcast.renderSettings(bc);
  else bc.innerHTML='<p class="mut">Broadcast sounds are not loaded.</p>'}
