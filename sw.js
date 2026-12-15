@@ -1,7 +1,7 @@
 // Network first, cache as fallback: a deploy shows up on the next load,
 // and the app still opens with no connection.
-const CACHE = 'huddle-v1';
-const SHELL = ['./', 'index.html', 'engine.js', 'app.js', 'data.js', 'broadcast.js', 'scorebook.js', 'cards.js', 'arcade.js', 'filmroom.js', 'manifest.webmanifest', 'icons/icon-192.png'];
+const CACHE = 'huddle-v2';
+const SHELL = ['./', 'index.html', 'engine.js', 'app.js', 'data.js', 'broadcast.js', 'scorebook.js', 'cards.js', 'arcade.js', 'filmroom.js', 'trivia.js', 'backup.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
