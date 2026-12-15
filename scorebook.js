@@ -40,8 +40,19 @@ css.textContent=`
 .sb-bar .sb-sz i{background:currentColor;border-radius:50%;display:block}
 .sb-bar .sb-sp{flex:1}
 .sb-bar [hidden]{display:none!important}
-.sb-bar .sb-danger.sure{background:var(--bad);color:#fff}
 .sb-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.sb-pgbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 22px;padding:8px;border:1px solid var(--line);border-radius:18px;background:var(--bg2)}
+.sb-pgbar .sb-sp{flex:1}
+.sb-pgbar button,.sb-top button{min-height:48px}
+.sb-dng{min-height:48px;padding:0 16px;border:2px solid var(--bad)!important;background:transparent;color:var(--bad);font-weight:800;display:inline-flex;align-items:center;gap:6px}
+.sb-dng svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sb-dng:disabled{opacity:.35}
+.sb-ask p{font-size:18px}
+.sb-ask .sb-acts{display:flex;gap:12px;margin-top:20px;flex-wrap:wrap}
+.sb-ask .sb-acts button{flex:1;min-height:60px;min-width:140px;font-size:20px;font-weight:800;border-radius:16px}
+.sb-ask .sb-yes{background:var(--bad);color:#fff;border-color:transparent}
+#toast .sb-undo{pointer-events:auto;display:flex;align-items:center;gap:14px;padding:8px 8px 8px 18px}
+#toast .sb-undo button{min-height:48px;min-width:96px;font-weight:800;font-size:17px;background:var(--acc);color:var(--acct);border-color:transparent}
 .sb-top h1{font-size:26px;font-weight:800;letter-spacing:-.4px;margin-inline-end:auto}
 .sb-pager{display:flex;align-items:center;gap:6px}
 .sb-pager b{font:800 18px var(--cond);min-width:84px;text-align:center}
@@ -150,6 +161,10 @@ function bookData(b,create){const s=store();
  if(b.gid){if(!s.books[b.gid]&&create)s.books[b.gid]={pages:[{s:[]}],t:Date.now()};return s.books[b.gid]}
  return s.free.find(f=>f.id==b.id)}
 const inkedPages=d=>d?d.pages.filter(p=>p.s.length).length:0;
+// the name a book goes by, the same on its own screen, in the list and in the delete question
+function bookTitle(b){const s=store();
+ if(b.gid){const g=gameOf(b.gid);return g?`${team(g.a)[1]} at ${team(g.b)[1]}`:'Old game'}
+ const i=s.free.findIndex(f=>f.id==b.id),f=s.free[i];return f?(f.name||'My page '+(s.free.length-i)):'My page'}
 
 /* ---------- the list of books ---------- */
 function renderList(){
@@ -175,10 +190,15 @@ function renderList(){
 function openBook(b){book=b;pageIx=0;lastCleared=null;mode='book';bookData(b,true);renderBook();scrollTo(0,0)}
 function curPage(){const d=bookData(book,true);if(pageIx>=d.pages.length)pageIx=d.pages.length-1;return d.pages[pageIx]}
 function renderBook(){
- const g=book.gid&&gameOf(book.gid),tc=teamColor();
- const title=g?`${esc(team(g.a)[1])} at ${esc(team(g.b)[1])}`:book.gid?'Old game':'My page';
- root.innerHTML=`<div class="sb-top"><button id="sbBack">${svgI('back','sb-ic')}Books</button><h1>${title}</h1>
-   <div class="sb-pager"><button id="sbPrev" aria-label="Page before">‹</button><b id="sbPgTxt"></b><button id="sbNext" aria-label="Next page">›</button><button id="sbAdd">${svgI('plus','sb-ic')}Page</button></div></div>
+ const tc=teamColor();
+ root.innerHTML=`<div class="sb-top"><button id="sbBack">${svgI('back','sb-ic')}Books</button><h1>${esc(bookTitle(book))}</h1>
+   <button id="sbDelBook" class="sb-dng">${svgI('trash')}Delete book</button></div>
+  <div class="sb-pgbar" role="group" aria-label="Page">
+   <div class="sb-pager"><button id="sbPrev" aria-label="Page before">‹</button><b id="sbPgTxt"></b><button id="sbNext" aria-label="Next page">›</button><button id="sbAdd">${svgI('plus','sb-ic')}Page</button></div>
+   <span class="sb-sp"></span>
+   <button id="sbClear" class="sb-dng">${svgI('eraser')}Clear page</button>
+   <button id="sbDelPage" class="sb-dng">${svgI('trash')}Delete page</button>
+  </div>
   <div class="sb-bar" id="sbBar">
    <div class="sb-grp" role="group" aria-label="Tool">
     <button data-t="pencil">${svgI('pencil')}<span>Pencil</span></button>
@@ -189,7 +209,6 @@ function renderBook(){
    <span class="sb-sp"></span>
    <button id="sbPenOnly" hidden></button>
    <button id="sbUndo">${svgI('undo')}<span>Undo</span></button>
-   <button id="sbClear" class="sb-danger">${svgI('trash')}<span>Clear</span></button>
   </div>
   <div class="sb-paper" id="sbPaper"></div>
   <p class="sb-note" id="sbNote"></p>`;
@@ -204,23 +223,81 @@ function syncBar(){
  if(po){po.hidden=!s.penSeen;po.setAttribute('aria-pressed',pOnly);po.innerHTML=pOnly?svgI('pen')+'<span>Pencil only</span>':svgI('hand')+'<span>Finger too</span>'}
  const d=bookData(book);if(d){$('#sbPgTxt').textContent=`Page ${pageIx+1} of ${d.pages.length}`;$('#sbPrev').disabled=pageIx==0;$('#sbNext').disabled=pageIx>=d.pages.length-1}
  const u=$('#sbUndo');if(u)u.disabled=!(curPage().s.length||lastCleared);
+ const cl=$('#sbClear');if(cl)cl.disabled=!curPage().s.length;
+ const dp=$('#sbDelPage');if(dp&&d)dp.disabled=d.pages.length<2&&!d.pages[0].s.length;
  const n=$('#sbNote');if(n)n.textContent=pOnly?'Pencil only is on, so your hand can rest on the page.':'Write with your finger or your Apple Pencil.';
 }
-function unsure(){const c=$('#sbClear');if(c&&c.classList.contains('sure')){c.classList.remove('sure');c.innerHTML=svgI('trash')+'<span>Clear</span>'}}
+
+/* ---------- asking first, and taking it back ---------- */
+function ask(title,body,yes,onYes){
+ HUD.sheet(`<div class="sb-ask"><h2>${esc(title)}</h2><p>${body}</p>
+  <div class="sb-acts"><button class="sb-keep" data-close>Keep</button><button class="sb-yes">${esc(yes)}</button></div></div>`,
+  el=>{$('.sb-yes',el).onclick=()=>{HUD.closeSheet();onYes()}})}
+let undoEl=null,undoT=null;
+function offerUndo(msg,fn){
+ dropUndo();const box=$('#toast');if(!box){HUD.toast(msg);return}
+ const d=document.createElement('div');d.className='sb-undo';d.setAttribute('role','status');
+ d.innerHTML=`<span>${esc(msg)}</span><button type="button">Undo</button>`;
+ $('button',d).onclick=()=>{dropUndo();fn()};
+ box.appendChild(d);undoEl=d;undoT=setTimeout(dropUndo,6000)}
+function dropUndo(){clearTimeout(undoT);undoT=null;if(undoEl){undoEl.remove();undoEl=null}}
+const onScreen=()=>!view.hidden;
+const keyOf=b=>b.gid?{gid:b.gid}:{id:b.id};
+
+function clearPage(){
+ const b=keyOf(book),ix=pageIx,p=curPage();if(!p.s.length)return;
+ const old=p.s;p.s=[];lastCleared=old;HUD.save();redraw();syncBar();
+ offerUndo('Page cleared.',()=>{const d=bookData(b),q=d&&d.pages[ix];
+  if(!q||q.s.length){HUD.toast('That page has new writing, so it was not changed.');return}
+  q.s=old;HUD.save();backTo(b,ix)})}
+
+function deletePage(){
+ const b=keyOf(book),d=bookData(book,true),ix=pageIx;
+ if(d.pages.length<2){ // the only page: the book keeps it, blank
+  const p=d.pages[0];if(!p.s.length)return;const old=p.s;p.s=[];lastCleared=old;HUD.save();redraw();syncBar();
+  offerUndo('That was the only page, so it is blank now.',()=>{const e=bookData(b),q=e&&e.pages[0];
+   if(!q||q.s.length||e.pages.length>1){HUD.toast('The book has changed, so it was not undone.');return}
+   q.s=old;HUD.save();backTo(b,0)});return}
+ const gone=d.pages.splice(ix,1)[0];pageIx=Math.min(ix,d.pages.length-1);lastCleared=null;
+ HUD.save();buildPage();syncBar();
+ offerUndo(`Page ${ix+1} deleted.`,()=>{const e=bookData(b);
+  if(!e){HUD.toast('That book is gone, so the page could not come back.');return}
+  e.pages.splice(Math.min(ix,e.pages.length),0,gone);HUD.save();backTo(b,ix)})}
+
+function deleteBook(){
+ const s=store(),b=keyOf(book);let undo;
+ if(b.gid){const d=s.books[b.gid];delete s.books[b.gid];
+  undo=()=>{const cur=store().books[b.gid];if(cur&&inkedPages(cur)){HUD.toast('That game has a new book, so it was not changed.');return}
+   store().books[b.gid]=d;HUD.save();backTo(b,0)}}
+ else{const i=s.free.findIndex(f=>f.id==b.id);if(i<0)return;const f=s.free.splice(i,1)[0];
+  undo=()=>{const t=store();if(t.free.some(x=>x.id==f.id))return;t.free.splice(Math.min(i,t.free.length),0,f);HUD.save();backTo(b,0)}}
+ HUD.save();renderList();offerUndo('Book deleted.',undo)}
+
+// after an undo: show what came back, if he is still on the Scorebook
+function backTo(b,ix){
+ if(!onScreen()){mode='list';book=null;return}
+ book=b;mode='book';lastCleared=null;const d=bookData(b);if(!d){renderList();return}
+ pageIx=Math.max(0,Math.min(ix,d.pages.length-1));renderBook()}
+
 root.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const s=store(),t=s.tool;
  if(mode=='list'){
   if(b.id=='sbNewFree'){const f={id:'f'+Date.now().toString(36),t:Date.now(),pages:[{s:[]}]};s.free.unshift(f);HUD.save();openBook({id:f.id})}
   else if(b.dataset.gid)openBook({gid:b.dataset.gid});else if(b.dataset.fid)openBook({id:b.dataset.fid});
   return}
- if(b.id!='sbClear')unsure();
  if(b.id=='sbBack'){renderList();return}
+ if(b.id=='sbClear'){if(!curPage().s.length)return;
+  ask('Clear this page?','All the writing on this page will be erased. The page stays in the book.','Clear',clearPage);return}
+ if(b.id=='sbDelPage'){const d=bookData(book,true);
+  if(d.pages.length<2){if(!d.pages[0].s.length)return;
+   ask('Delete this page?',"You can't get it back. It is the only page in this book, so it will be made blank instead.",'Delete',deletePage);return}
+  ask('Delete this page?',`You can't get it back. This is page ${pageIx+1} of ${d.pages.length}.`,'Delete',deletePage);return}
+ if(b.id=='sbDelBook'){const d=bookData(book,true),n=d.pages.length;
+  ask(`Delete “${bookTitle(book)}”?`,`This book has ${n} page${n>1?'s':''}. You can't get it back.${book.gid&&gameOf(book.gid)?' The game stays in Game Center.':''}`,'Delete',deleteBook);return}
  if(b.dataset.t){t.t=b.dataset.t;HUD.save();syncBar();return}
  if(b.dataset.c!=null){t.c=+b.dataset.c;if(t.t=='eraser')t.t='pencil';HUD.save();syncBar();return}
  if(b.dataset.z!=null){t.z=+b.dataset.z;HUD.save();syncBar();return}
  if(b.id=='sbUndo'){const p=curPage();if(p.s.length)p.s.pop();else if(lastCleared){p.s=lastCleared;lastCleared=null}HUD.save();redraw();syncBar();return}
- if(b.id=='sbClear'){if(!curPage().s.length)return;if(!b.classList.contains('sure')){b.classList.add('sure');b.innerHTML=svgI('trash')+'<span>Tap again</span>';return}
-  const p=curPage();lastCleared=p.s;p.s=[];HUD.save();redraw();unsure();syncBar();return}
  if(b.id=='sbPenOnly'){s.penOnly=s.penOnly===false;HUD.save();syncBar();return}
  const d=bookData(book,true);
  if(b.id=='sbPrev'&&pageIx>0){pageIx--;lastCleared=null;buildPage();syncBar();return}
@@ -310,7 +387,7 @@ function down(e){
  if(e.pointerType=='pen'&&!s.penSeen){s.penSeen=1;HUD.save();syncBar()}
  if(e.pointerType=='touch'&&penOnly())return; // his palm, not his pencil
  if(e.button>0||live)return;
- e.preventDefault();unsure();try{cvs.setPointerCapture(e.pointerId)}catch(_){}
+ e.preventDefault();try{cvs.setPointerCapture(e.pointerId)}catch(_){}
  const t=s.tool;
  live={id:e.pointerId,t:t.t=='eraser'?'e':t.t=='marker'?'m':'p',c:t.t=='eraser'?null:(COLORS[t.c][1]||teamColor()),w:SIZES[t.t][t.z],pr:e.pointerType=='pen',pts:[ptOf(e)]};
  setT();styleFor(ctx,live);dot(ctx,live,live.pts[0]);
