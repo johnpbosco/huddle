@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Huddle">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<meta name="description" content="Huddle is a football head-coach app for kids that teaches the game. Call plays from a six-card play screen, draw your own plays and get a coach's take, run drives against Cover 2, Cover 3, Cover 4, man and blitz, and learn in Coach School with lessons and challenges. Game Center tracks several games at once with real NFL rosters, play calls, penalties and touchdown celebrations. Like a pro coaching playbook app or a Madden play-call screen.">
+<meta name="description" content="Huddle is a football head-coach app for kids that teaches the game. Call plays from a six-card play screen, draw your own plays and get a coach's take, run drives against Cover 2, Cover 3, Cover 4, man and blitz, and learn in Coach School with lessons and challenges. Broadcast Booth tracks several games at once with real NFL rosters, play calls, penalties and touchdown celebrations. Like a pro coaching playbook app or a Madden play-call screen.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Jost:wght@300&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -70,7 +70,7 @@ select,input,textarea{background:var(--bg2);border:1px solid var(--line);border-
  <button data-v="home" aria-current="true"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Home</button>
  <button data-v="play"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8l2.5 2.5m0-2.5L8 10.5M14.5 15.5a1.6 1.6 0 1 0 0 .01M10.5 11.5l3 3"/></svg>Playbook</button>
  <button data-v="school"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5M22 9v6"/></svg>School</button>
- <button data-v="games"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M12 5v12M8 21h8M7 10v3M15.5 10h2v3h-2"/></svg>Games</button>
+ <button data-v="games"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M12 5v12M8 21h8M7 10v3M15.5 10h2v3h-2"/></svg>Broadcast</button>
  <button data-v="team"><svg viewBox="0 0 24 24"><path d="M8 3l-5 3 2 4 2-1v12h10V9l2 1 2-4-5-3a4 4 0 0 1-8 0z"/></svg>Team</button>
  <div class="sp"></div><div class="sync" id="sync">Saved on this device</div>
 </nav>
@@ -276,7 +276,7 @@ select,input,textarea{background:var(--bg2);border:1px solid var(--line);border-
 .mic{min-width:44px;padding:0}
 </style>
 <section id="v-games" class="view" hidden>
- <div class="vh"><h1>Game Center</h1><button id="ttsBtn" aria-pressed="false" hidden>Announcer voice: off</button><button class="acc" id="newBtn">New game</button></div>
+ <div class="vh"><h1>Broadcast Booth</h1><button id="ttsBtn" aria-pressed="false" hidden>Announcer voice: off</button><button class="acc" id="newBtn">New game</button></div>
  <div class="strip" id="strip"></div>
  <div class="card sec" id="newForm" hidden>
   <div class="row" style="justify-content:space-between"><h3 style="font-size:20px">Load a real game</h3><span class="dim" id="slateWk" style="font-size:13px"></span></div>
@@ -448,6 +448,7 @@ select,input,textarea{background:var(--bg2);border:1px solid var(--line);border-
 <script src="trivia.js"></script>
 <script src="game.js"></script>
 <script src="backup.js"></script>
+<script src="settings.js"></script>
 <script src="nav.js"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </body></html>

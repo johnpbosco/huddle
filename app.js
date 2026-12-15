@@ -41,7 +41,7 @@ function toast(h){const d=document.createElement('div');d.innerHTML=h;$('#toast'
 const RANKS=[[0,'Rookie Coach'],[150,'Position Coach'],[400,'Coordinator'],[800,'Head Coach'],[1500,'Hall of Fame Coach']];
 const rankOf=x=>{let i=0;RANKS.forEach((r,j)=>{if(x>=r[0])i=j});return i};
 function addXP(n,why){queueMicrotask(()=>HUD.emit('xp',{n,why}));const r0=rankOf(S.xp);S.xp+=n;toast(`<b>+${n} XP</b> · ${esc(why)}`);const r1=rankOf(S.xp);if(r1>r0)setTimeout(()=>{toast(`Promoted to <b>${RANKS[r1][1]}</b>!`);confetti(TEAMS[S.team][2],accOf(S.team),90)},700);checkBadges();save();renderHome()}
-const BADGES=[{id:'td',l:'TD',n:'First Touchdown',t:'Score a touchdown on a drive'},{id:'film',l:'FS',n:'Film Study',t:'Finish 3 Coach School lessons'},{id:'det',l:'DD',n:'Defense Detective',t:'Get 5 Coach’s Challenges right'},{id:'play',l:'PM',n:'Playmaker',t:'Draw and save your own play'},{id:'mic',l:'MIC',n:'Broadcaster',t:'Make 10 calls in Game Center'},{id:'drv',l:'DM',n:'Drive Master',t:'Score 3 drive touchdowns'},{id:'ref',l:'REF',n:'Sheriff',t:'Throw 5 flags'},{id:'hc',l:'HC',n:'Head Coach',t:'Reach 800 XP'}];
+const BADGES=[{id:'td',l:'TD',n:'First Touchdown',t:'Score a touchdown on a drive'},{id:'film',l:'FS',n:'Film Study',t:'Finish 3 Coach School lessons'},{id:'det',l:'DD',n:'Defense Detective',t:'Get 5 Coach’s Challenges right'},{id:'play',l:'PM',n:'Playmaker',t:'Draw and save your own play'},{id:'mic',l:'MIC',n:'Broadcaster',t:'Make 10 calls in the Broadcast Booth'},{id:'drv',l:'DM',n:'Drive Master',t:'Score 3 drive touchdowns'},{id:'ref',l:'REF',n:'Sheriff',t:'Throw 5 flags'},{id:'hc',l:'HC',n:'Head Coach',t:'Reach 800 XP'}];
 function checkBadges(){const st=S.stats,has={td:st.driveTD>=1,film:Object.keys(S.lessons).length>=3,det:st.chal>=5,play:st.saved>=1,mic:st.calls>=10,drv:st.driveTD>=3,ref:st.flags>=5,hc:S.xp>=800};
  BADGES.forEach(b=>{if(has[b.id]&&!S.badges.includes(b.id)){S.badges.push(b.id);setTimeout(()=>toast(`Badge unlocked: <b>${b.n}</b>`),400)}})}
 
@@ -497,7 +497,7 @@ function renderSchool(){const units=[...new Set(LESSONS.map(l=>l.u))],done=LESSO
  renderChal()}
 $('#units').onclick=e=>{const b=e.target.closest('[data-les]');if(b)openLesson(b.dataset.les)};
 
-/* ---------- Game Center ---------- */
+/* ---------- Broadcast Booth ---------- */
 const EV={rtd:{l:'Rushing TD',pts:6,p:[['Runner',['RB','QB','WR','TE']]],y:1,td:1},ptd:{l:'Passing TD',pts:6,p:[['Receiver',['WR','TE','RB']],['Quarterback',['QB']]],y:1,td:1},dtd:{l:'Defensive TD',pts:6,p:[['Player',['DB','LB','DL']]],y:1,td:1},xp:{l:'Extra point',pts:1,p:[['Kicker',['K']]]},two:{l:'2-point',pts:2,p:[['Player',['RB','WR','TE','QB']]]},fg:{l:'Field goal',pts:3,p:[['Kicker',['K']]],y:1},saf:{l:'Safety',pts:2,p:[['Player',['DL','LB','DB']]]},int:{l:'Interception',pts:0,p:[['Defender',['DB','LB','DL']]]},fum:{l:'Fumble',pts:0,p:[['Recovered by',['DL','LB','DB']]]},sack:{l:'Sack',pts:0,p:[['Defender',['DL','LB','DB']]]},big:{l:'Big play',pts:0,p:[['Player',['WR','RB','TE','QB']]],y:1},pen:{l:'Flag',pts:0,p:[['Player (optional)',['QB','RB','WR','TE','DL','LB','DB','K']]]},note:{l:'Commentary',pts:0,p:[]}};
 const GL={QB:'Quarterbacks',RB:'Running backs',WR:'Receivers',TE:'Tight ends',K:'Kickers',DL:'Defensive line',LB:'Linebackers',DB:'Defensive backs'};
 const PENS=[['Holding',10],['False start',5],['Offside',5],['Pass interference',15],['Roughing the passer',15],['Facemask',15],['Delay of game',5],['Unnecessary roughness',15],['Too many men on the field',5],['Illegal formation',5],['Intentional grounding',10],['Unsportsmanlike conduct',15]];
@@ -672,7 +672,7 @@ function confetti(p,s,n=220){if(matchMedia('(prefers-reduced-motion: reduce)').m
      HUD.state()            the live state object (sync can replace S, so never cache it)
      HUD.store(name)        a per-feature object inside the saved state; call HUD.save() after changing it
      HUD.addView(spec)      a new screen with its own button on the side bar
-     HUD.on(event, fn)      'call' (Game Center), 'play' (a Playbook play ended), 'gamestart',
+     HUD.on(event, fn)      'call' (Broadcast Booth), 'play' (a Playbook play ended), 'gamestart',
                             'celebrate', 'xp', 'view'
    Everything else is the app's own function, handed over as is. */
 const VIEWS={},HOOKS={};

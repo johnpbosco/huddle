@@ -527,10 +527,10 @@ function plLine(p){const a=[];if(p.pa)a.push(`${p.pc}/${p.pa} passing, ${p.py} y
 
 /* ---------- views ---------- */
 const ICON='<ellipse cx="12" cy="12" rx="9.5" ry="5.6" transform="rotate(-35 12 12)"/><path d="M9.2 14.8l5.6-5.6M10.4 11.6l2 2M12 10l2 2"/>';
-const root=HUD.addView({id:'game',label:'Game',icon:ICON,before:'games',html:'<div class="gm-wrap" id="gm-root"></div>',onShow:()=>render()});
+const root=HUD.addView({id:'game',label:'Matchup',icon:ICON,before:'games',html:'<div class="gm-wrap" id="gm-root"></div>',onShow:()=>render()});
 let tab='game',stab='sched',setup={},pf={f:'all',k:'all'},sel=null,trophyNow=false;
 function render(){const el=$('#gm-root');if(!el)return;const g=G();
- const tabs=`<div class="vh"><h1>${tab=='season'?'Season':tab=='case'?'Trophy Case':'Play a Game'}</h1><div class="seg gm-tabs"><button data-gm="tab" data-v="game" aria-pressed="${tab=='game'}">Game</button><button data-gm="tab" data-v="season" aria-pressed="${tab=='season'}">Season</button><button data-gm="tab" data-v="case" aria-pressed="${tab=='case'}">Trophy Case</button></div></div>`;
+ const tabs=`<div class="vh"><h1>${tab=='season'?'Season':tab=='case'?'Trophy Case':'Matchup'}</h1><div class="seg gm-tabs"><button data-gm="tab" data-v="game" aria-pressed="${tab=='game'}">Game</button><button data-gm="tab" data-v="season" aria-pressed="${tab=='season'}">Season</button><button data-gm="tab" data-v="case" aria-pressed="${tab=='case'}">Trophy Case</button></div></div>`;
  let body='';
  if(tab=='game')body=g?gameHTML(g):setupHTML();else if(tab=='season')body=seasonHTML();else body=caseHTML();
  el.innerHTML=tabs+body;

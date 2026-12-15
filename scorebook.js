@@ -1,5 +1,5 @@
 /* scorebook.js: write by hand.
-   1. Scorebook: a paper scorebook page for every Game Center game, plus free pages.
+   1. Scorebook: a paper scorebook page for every Broadcast Booth game, plus free pages.
       He writes with a finger or an Apple Pencil. Strokes are saved as small vector
       lists in HUD.store('scorebook'), never as pictures.
    2. Telestrator: a Draw toggle over the Playbook field, like a TV analyst.
@@ -181,7 +181,7 @@ function renderList(){
  root.innerHTML=`<div class="vh"><h1>Scorebook</h1><button class="acc" id="sbNewFree">${svgI('plus','sb-ic')}New page</button></div>
   <p class="mut" style="margin:-8px 0 6px">Pick a game and write the score by hand. Use your finger or your Apple Pencil.</p>
   <h3 class="sb-h2">Games</h3>
-  <div class="sb-list">${gs.map(gItem).join('')||'<p class="mut">No games yet. Start one in Game Center, then come back to write it down.</p>'}</div>
+  <div class="sb-list">${gs.map(gItem).join('')||'<p class="mut">No games yet. Start one in the Broadcast Booth, then come back to write it down.</p>'}</div>
   <h3 class="sb-h2">My pages</h3>
   <div class="sb-list">${s.free.map(fItem).join('')}${orphans.map(oItem).join('')}${s.free.length||orphans.length?'':'<p class="mut">Tap New page for a blank scorebook page.</p>'}</div>`;
 }
@@ -293,7 +293,7 @@ root.addEventListener('click',e=>{
    ask('Delete this page?',"You can't get it back. It is the only page in this book, so it will be made blank instead.",'Delete',deletePage);return}
   ask('Delete this page?',`You can't get it back. This is page ${pageIx+1} of ${d.pages.length}.`,'Delete',deletePage);return}
  if(b.id=='sbDelBook'){const d=bookData(book,true),n=d.pages.length;
-  ask(`Delete “${bookTitle(book)}”?`,`This book has ${n} page${n>1?'s':''}. You can't get it back.${book.gid&&gameOf(book.gid)?' The game stays in Game Center.':''}`,'Delete',deleteBook);return}
+  ask(`Delete “${bookTitle(book)}”?`,`This book has ${n} page${n>1?'s':''}. You can't get it back.${book.gid&&gameOf(book.gid)?' The game stays in the Broadcast Booth.':''}`,'Delete',deleteBook);return}
  if(b.dataset.t){t.t=b.dataset.t;HUD.save();syncBar();return}
  if(b.dataset.c!=null){t.c=+b.dataset.c;if(t.t=='eraser')t.t='pencil';HUD.save();syncBar();return}
  if(b.dataset.z!=null){t.z=+b.dataset.z;HUD.save();syncBar();return}
@@ -410,7 +410,7 @@ addEventListener('resize',()=>{if(mode=='book')fit()});
 let warned=0;
 function sizeCheck(){if(warned)return;try{if(JSON.stringify(store()).length>1500000){warned=1;HUD.toast&&HUD.toast('Your scorebook is getting full. Clear old pages to make room.')}}catch(e){}}
 
-/* ---------- the Scorebook button in Game Center ---------- */
+/* ---------- the Scorebook button in the Broadcast Booth ---------- */
 (function(){
  const vh=$('#v-games .vh');if(!vh||$('.sb-gc',vh))return;
  const b=document.createElement('button');b.className='sb-gc';b.type='button';b.innerHTML=svgI('book')+'Scorebook';

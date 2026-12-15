@@ -48,6 +48,6 @@ function mount(){
  c.querySelector('#bkLoad').onclick=()=>c.querySelector('#bkFile').click();
  c.querySelector('#bkFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)restore(f)};
  const upd=()=>{c.querySelector('#bkSum').textContent='On this iPad: '+summary(HUD.state())};upd();
- HUD.on('view',v=>{if(v=='team')upd()})}
+ HUD.on('view',v=>{if(v=='team'||v=='settings')upd()})}
 mount();
 })();

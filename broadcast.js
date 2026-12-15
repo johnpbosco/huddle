@@ -1,5 +1,5 @@
 /* broadcast.js: the broadcast package and the announcer.
-   Three intro themes, the kickoff splash, stingers on Game Center calls, a sound board
+   Three intro themes, the kickoff splash, stingers on Broadcast Booth calls, a sound board
    for backyard games, and an excited announcer voice. Reaches the app only through window.HUD.
    The music is Web Audio synthesis and every melody here is original. The crowd, horns, whistles,
    hits and booms are real recordings played through HUD.sfx (sounds.js); without sounds.js every
@@ -174,7 +174,7 @@ function playTheme(k){if(!THEMES[k])k='prime';stopTheme(.15);const b=bus(.8,.35)
   cur.bed={stop:f=>hs.forEach(h=>h&&h.stop(f))};setTimeout(()=>{if(bed)bed.stop(1.6)},Math.max(0,info.len-1.4)*1000)}
  setTimeout(()=>{if(cur&&cur.b===b)cur=null},info.len*1000+200);return info}
 
-/* ---------- stingers on Game Center calls ---------- */
+/* ---------- stingers on Broadcast Booth calls ---------- */
 function play(fn){const b=bus(.85,.3);if(!b)return;fn(b,now()+.03)}
 /* Each stinger keeps its original synthesized music and puts the real stadium on top of it.
    rs() returns null without sounds.js, and then the synthesized crowd, whistle and hits play instead. */
@@ -381,7 +381,7 @@ H.on('call',d=>{if(!d)return;warm();noteCtx({ev:d.ev,y:d.y});if(cfg().stingers)s
 H.on('play',d=>{if(d)noteCtx({kind:d.kind,yds:d.yds})});
 H.on('gamestart',g=>{warm();if(cfg().splash)splash(g)});
 
-/* ---------- sound board (Game Center) ---------- */
+/* ---------- sound board (Broadcast Booth) ---------- */
 const IC={
  roar:'<path d="M3 20c0-3 2-5 4-5s4 2 4 5M13 20c0-3 2-5 4-5s4 2 4 5"/><circle cx="7" cy="10" r="2.5"/><circle cx="17" cy="10" r="2.5"/><path d="M12 3v3M8.5 4l1 2M15.5 4l-1 2"/>',
  defense:'<path d="M12 3l8 3v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M8 12h8"/>',
@@ -416,26 +416,29 @@ function openBoard(){sheetOpen='board';
    else if(b.dataset.thm){flash(b);playTheme(b.dataset.thm)}
    else if(b.hasAttribute('data-stop')){flash(b);stopTheme(.5);if(TTS)TTS.cancel();bedOff()}
    else if(b.hasAttribute('data-set'))renderSettings()})})}
-function renderSettings(){sheetOpen='voice';const s=cfg(),vs=voices(),chosen=pickVoice(),best=vs.find(v=>voiceScore(v)>-100);
+let inlineAt=null;
+function renderSettings(into){if(into)inlineAt=into;else sheetOpen='voice';const s=cfg(),vs=voices(),chosen=pickVoice(),best=vs.find(v=>voiceScore(v)>-100);
  const tog=(k,l)=>`<div class="bc-tog"><span>${l}</span><button data-tog="${k}" aria-pressed="${!!s[k]}">${s[k]?'On':'Off'}</button></div>`;
  const row=(label,sub,isBest,checked,uri)=>`<div class="bc-v" role="radio" aria-checked="${checked}"><button class="bc-pick" data-voice="${esc(uri)}"><b>${esc(label)}${isBest?'<span class="bc-best">BEST</span>':''}</b><small>${esc(sub)}</small></button><button data-test="${esc(uri)}">Test</button></div>`;
- H.sheet(`<h2>Voice and Settings</h2><button data-back>‹ Back to sounds</button>
+ const html=(into?'':`<h2>Voice and Settings</h2><button data-back>‹ Back to sounds</button>`)+`
  <h3 class="bc-h3">Kickoff music</h3><p class="mut" style="font-size:14px;margin:4px 0 0">Plays when a new game starts. A game can pick its own.</p>
  <div class="seg" style="margin-top:8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%">${Object.entries(THEMES).map(([k,t])=>`<button data-def="${k}" aria-pressed="${s.theme==k}" style="min-height:44px">${t.name}</button>`).join('')}</div>
  ${tog('splash','Show the kickoff screen')}${tog('stingers','Play sounds on big calls')}
  <h3 class="bc-h3">Announcer voice</h3>
  ${TTS?(vs.length?`<div class="bc-vl">${row('Best voice','Picks the best one for you'+(best?': '+best.name:''),false,!s.voice,'')}${vs.map(v=>row(v.name,v.lang+(v.localService?'':' · needs internet'),v===best,!!s.voice&&chosen===v,v.voiceURI||v.name)).join('')}</div>`:'<p class="mut">No voices yet. They may still be loading.</p>'):'<p class="mut">This device has no voices.</p>'}
- <div class="bc-help"><b>Get a better voice on iPad:</b> Settings, Accessibility, Spoken Content, Voices, English. Pick one that says Enhanced or Premium.</div>`,r=>{
+ <div class="bc-help"><b>Get a better voice on iPad:</b> Settings, Accessibility, Spoken Content, Voices, English. Pick one that says Enhanced or Premium.</div>`;
+ const bind=r=>{
   r.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=cfg();
    if(b.hasAttribute('data-back'))return openBoard();
-   if(b.dataset.def){s.theme=b.dataset.def;H.save();renderSettings();playTheme(s.theme);return}
-   if(b.dataset.tog){s[b.dataset.tog]=!s[b.dataset.tog];H.save();renderSettings();return}
-   if(b.dataset.voice!=null){if(b.dataset.voice)s.voice=b.dataset.voice;else delete s.voice;H.save();renderSettings();sample();return}
-   if(b.dataset.test!=null){const keep=s.voice;if(b.dataset.test)s.voice=b.dataset.test;else delete s.voice;sample();if(keep)s.voice=keep;else delete s.voice}})})}
+   if(b.dataset.def){s.theme=b.dataset.def;H.save();renderSettings(into);playTheme(s.theme);return}
+   if(b.dataset.tog){s[b.dataset.tog]=!s[b.dataset.tog];H.save();renderSettings(into);return}
+   if(b.dataset.voice!=null){if(b.dataset.voice)s.voice=b.dataset.voice;else delete s.voice;H.save();renderSettings(into);sample();return}
+   if(b.dataset.test!=null){const keep=s.voice;if(b.dataset.test)s.voice=b.dataset.test;else delete s.voice;sample();if(keep)s.voice=keep;else delete s.voice}})};
+ if(into){into.innerHTML='';const d=document.createElement('div');into.appendChild(d);d.innerHTML=html;bind(d)}else H.sheet(html,bind)}
 function sample(){const team=TEAMS[H.state().team]||TEAMS[28];core();announce(`Here he comes, 35 yards out... TOUCHDOWN, ${team[1]}!`,{ev:'rtd',y:35})}
-if(TTS&&TTS.addEventListener)TTS.addEventListener('voiceschanged',()=>{if(sheetOpen=='voice'&&sheetVisible())renderSettings()});
+if(TTS&&TTS.addEventListener)TTS.addEventListener('voiceschanged',()=>{if(sheetOpen=='voice'&&sheetVisible())renderSettings();if(inlineAt&&inlineAt.isConnected)renderSettings(inlineAt)});
 fab.onclick=()=>{core();warm();openBoard()};
 
 /* handy for tests and for other feature files */
-window.__broadcast={playTheme,stopTheme,stinger,board,splash,announce,voices,segments,buildUp,THEMES};
+window.__broadcast={renderSettings,playTheme,stopTheme,stinger,board,splash,announce,voices,segments,buildUp,THEMES};
 })();
