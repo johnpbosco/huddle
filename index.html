@@ -99,6 +99,7 @@ select,input,textarea{background:var(--bg2);border:1px solid var(--line);border-
 <section id="v-home" class="view">
  <div class="hero">
   <div class="wm" id="hWm">Seahawks</div>
+  <img class="hlogo" id="hLogo" alt="" onerror="this.style.visibility='hidden'">
   <div class="hi" id="hHi">Welcome back, Coach</div>
   <h2 id="hTeam">Seattle Seahawks</h2>
   <div class="rank"><svg class="badge" viewBox="0 0 54 54" id="rankBadge"></svg><div style="flex:1"><div class="row" style="justify-content:space-between"><b id="rankName">Rookie Coach</b><span id="xpTxt" style="opacity:.8;font-size:14px"></span></div><div class="xpbar"><i id="xpFill" style="width:10%"></i></div></div></div>
@@ -301,7 +302,7 @@ select,input,textarea{background:var(--bg2);border:1px solid var(--line);border-
   <p class="mut" style="margin:6px 0 0;font-size:14px" id="rosNote"></p>
   <div class="ros" id="ros"></div></div>
  <div class="card sec"><h3 style="font-size:20px">Coach</h3><div class="grid2" style="margin-top:10px"><label><span class="lbl">Coach name</span><input id="coachName" maxlength="20" placeholder="Coach"></label><div><span class="lbl">Install</span><div class="mut" style="font-size:14px">On the iPad: Share, then Add to Home Screen.</div></div></div></div>
- <div class="card sec"><h3 style="font-size:20px">Coach a different team</h3><p class="mut" style="margin:6px 0 0;font-size:14px">The whole app switches to that team's colors. Team names and colors only, no official logos.</p><div class="teams" id="teams"></div></div>
+ <div class="card sec"><h3 style="font-size:20px">Coach a different team</h3><p class="mut" style="margin:6px 0 0;font-size:14px">The whole app switches to that team's colors. Logos and player photos come from ESPN.</p><div class="teams" id="teams"></div></div>
 </section>
 
 </div></div>
@@ -355,6 +356,21 @@ select,input,textarea{background:var(--bg2);border:1px solid var(--line);border-
 @keyframes dB{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-10px) rotate(3deg)}}@keyframes dLeg{from{transform:rotate(-12deg)}to{transform:rotate(14deg)}}
 .leap #body{animation:lB 1.1s ease-in-out infinite}.leap #armR{transform:rotate(-165deg)}.leap #armL{transform:rotate(165deg)}.leap #ball{animation:lBall 1.1s ease-in-out infinite}
 @keyframes lB{0%,100%{transform:translateY(0)}45%,55%{transform:translateY(-58px)}}@keyframes lBall{0%,100%{transform:translate(0,0)}45%,55%{transform:translate(0,-58px)}}
+/* ESPN logos and headshots */
+.tl{width:24px;height:24px;object-fit:contain;flex:none}
+.mini-bug{grid-template-columns:24px minmax(0,1fr) auto}
+.tbl{width:72px;height:72px;object-fit:contain;filter:drop-shadow(0 2px 4px #0006)}
+.lead{grid-template-columns:44px minmax(0,1fr) auto}.lead .num{width:44px;height:44px;overflow:hidden;border-radius:12px}
+.nh{width:100%;height:100%;object-fit:cover;object-position:top}.nl{object-fit:contain;padding:4px}
+.teams button{position:relative;padding-right:58px}
+.tpl{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 1px 2px #0008)}
+.rs{display:flex;gap:8px;align-items:center}.rs select{flex:1}
+.rsh{width:44px;height:44px;border-radius:10px;object-fit:cover;object-position:top;background:var(--card2);flex:none}
+.hero .hi,.hero h2,.hero .rank{padding-right:clamp(96px,16vw,170px)}
+.hlogo{position:absolute;right:22px;top:18px;width:clamp(84px,14vw,150px);height:clamp(84px,14vw,150px);object-fit:contain;filter:drop-shadow(0 6px 14px #0008);pointer-events:none}
+.nxl{display:flex;align-items:center;gap:10px}.nlg{width:40px;height:40px;object-fit:contain;flex:none}
+#celeShot{width:min(240px,50vw);height:auto;display:block;margin:0 auto 6px;border-radius:24px;background:#0003;border:4px solid var(--cs);box-shadow:0 10px 30px #0008;animation:slam .55s cubic-bezier(.2,1.6,.4,1) both}
+#celeShot[hidden]{display:none}
 #conf{position:fixed;inset:0;pointer-events:none;z-index:51;width:100%;height:100%}
 </style>
 <div id="cele" hidden><div>
@@ -375,6 +391,7 @@ select,input,textarea{background:var(--bg2);border:1px solid var(--line);border-
   </g>
   <g id="ball"><g transform="translate(186 58) rotate(-30)"><ellipse rx="15" ry="9" fill="#8a4b1f" stroke="#4d2a10" stroke-width="2"/><path d="M-6 0h12M-3-3v6M0-3v6M3-3v6" stroke="#fff" stroke-width="1.6"/></g></g>
  </svg>
+ <img id="celeShot" alt="" hidden onerror="this.hidden=true">
  <h2>TOUCHDOWN!</h2><p id="celeWho"></p>
  <button id="celeX" style="font-size:20px;padding:0 30px;background:var(--cs);color:var(--cst);border:0;min-height:52px">Back to the sideline</button>
 </div></div>

@@ -4,12 +4,18 @@ const lum=h=>{const n=parseInt(h.slice(1),16);return [n>>16,n>>8&255,n&255].map(
 const txt=h=>lum(h)>.35?'#111':'#fff';
 const accOf=i=>{const [,,p,s]=TEAMS[i];return lum(s)>.1?s:lum(p)>.1?p:'#e8ecf0'};
 const tn=i=>TEAMS[i][1];
+/* ESPN's team codes (the 500-dark logos are drawn for a dark background, so the Giants and Jets stay visible), in TEAMS order, and its image resizer: a 500px logo or a full headshot is far more than a chip needs. */
+const ESPN='ari atl bal buf car chi cin cle dal den det gb hou ind jax kc lv lac lar mia min ne no nyg nyj phi pit sf sea tb ten wsh'.split(' ');
+const ECDN='https://a.espncdn.com/combiner/i?img=/i/';
+const logoUrl=(i,w=100)=>`${ECDN}teamlogos/nfl/500-dark/${ESPN[i]}.png&w=${w}&h=${w}`;
+const shotUrl=id=>`${ECDN}headshots/nfl/players/full/${id}.png&w=200&h=146`;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* rosters: [name, group, jersey, depthRank, pos] */
 const ROS=i=>(window.HD&&HD.ros[i])||[];
 const byGrp=(i,gs)=>ROS(i).filter(r=>gs.includes(r[1])).sort((a,b)=>a[3]-b[3]);
 const jersey=(i,name)=>{const r=ROS(i).find(x=>x[0]==name);return r?r[2]:''};
+const espnId=(i,name)=>{const r=name&&ROS(i).find(x=>x[0]==name);return r&&r[5]||''};
 const SLOT={QB:'Quarterback',RB:'Running back',FB:'Fullback / 2nd back',X:'Receiver X (left)',Z:'Receiver Z (right)',S:'Slot receiver',S2:'2nd slot receiver',TE:'Tight end',T2:'2nd tight end',T3:'3rd tight end'};
 const SLOTG={QB:['QB'],RB:['RB'],FB:['RB'],X:['WR'],Z:['WR'],S:['WR'],S2:['WR'],TE:['TE'],T2:['TE'],T3:['TE']};
 function realDepth(i){

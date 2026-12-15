@@ -18,7 +18,7 @@ Then open http://localhost:3000 (or :8000).
     curl -L -o rosters.csv https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2026.csv
     curl -L -o depth.csv   https://github.com/nflverse/nflverse-data/releases/download/depth_charts/depth_charts_2026.csv
     curl -L -o games.csv   https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv
-    python3 data-pipeline/mkdata.py .    # writes data.json; wrap as data.js (window.HD=...)
+    python3 data-pipeline/mkdata.py . data.js    # writes data.js directly
 
 ## Artifact-only features to replace when self-hosting
 - Sync uses `claude.use("db")` / `claude.use("user")` – falls back to localStorage. Swap in your own backend (e.g. Supabase/Firebase) for cross-device sync.
