@@ -601,7 +601,7 @@ function hearts(){return'<span class="ar-hearts">'+'♥'.repeat(Math.max(0,E.liv
    keeps going. Speed grows slowly with the yards. */
 const RHZ=30,RRY=690,RZ0=30,RW=265,ZF=150,VIS=62,LX=[-120,0,120],HIT=44,TDY=100;
 const rS=zr=>RZ0/Math.max(1,zr+RZ0),rY=zr=>RHZ+(RRY-RHZ)*rS(zr);
-const LN={v0:[6.6,7.8,9.4],vmax:[11.5,13.5,16],rampD:[900,700,500],post:[.0025,.003,.004],vtop:[16,19,23],gap0:[22,19,16],gapMin:[11.5,10,8.5],app:[24,24,24],solo:[50,25,0],lock:[.85,.7,.55],
+const LN={v0:[8,9.5,11],vmax:[12.5,14.5,17],rampD:[900,700,500],post:[.0025,.003,.004],vtop:[17,20,24],gap0:[14,12,10],gapMin:[8.5,7.5,6.5],app:[24,24,24],solo:[25,10,0],vz0:[2.5,3.5,4.5],vz1:[4.5,6,7.5],lock:[.85,.7,.55],
  two0:[.35,.5,.65],two1:[.7,.85,.95],helm:[4,3,2],air:[.8,.7,.62],spin:[.62,.55,.48],
  W:[{wall:2,low:3,arm:3,pair:1,track:2},{wall:2,low:3,arm:3,pair:2,track:3},{wall:2,low:3,arm:3,pair:3,track:4}]};
 const CUE={track:['JUKE!','#ff9f1c'],wall:['MOVE!','#ff5a5a'],pair:['MOVE!','#ff5a5a'],low:['HURDLE!','#4aa3ff'],arm:['SPIN!','#c084fc']};
@@ -620,7 +620,7 @@ const RB={id:'rb',pos:'RB',title:'Run It!',opaque:true,len:9999,lives:4,ps:.8,xp
  kits:()=>[s.k,s.r],
  warm(){const K1=kkQ(SC*dpr*PS);for(const v of['b','f','s'])for(let f=-1;f<8;f++)sprGet(s.k,v,'run',f,1,K1);for(let f=0;f<8;f++)sprGet(s.k,'b','run',f,0,K1);
   for(const [v,z,b] of[['b','hurdle',1],['b','up',0],['b','stiff',1],['s','down',1]])sprGet(s.k,v,z,-1,b,K1);
-  for(let i=-10;i<=1;i++){const K=kkQ(SC*dpr*PS*Math.pow(2,i/4));for(const [v,z] of[['f','block'],['f','up'],['s','stiff'],['s','down'],['s','dive']])sprGet(s.r,v,z,-1,0,K)}
+  for(let i=-10;i<=1;i++){const K=kkQ(SC*dpr*PS*Math.pow(2,i/4));for(const [v,z] of[['f','block'],['f','up'],['s','stiff'],['s','down'],['s','dive']])sprGet(s.r,v,z,-1,0,K);if(i>-7)for(let f=0;f<8;f++)sprGet(s.r,'f','run',f,0,K)}
   for(const k of['ball','bolt','glove'])itemSpr(k);dummySpr(s.r)},
  extra:()=>{let h='';for(let i=0;i<LN.helm[E.lv];i++)h+=HELM(s.k.s,i<s.helm);return h},
  sk:()=>String(s.stats.yds),
@@ -651,7 +651,8 @@ function lnStep(dt){
  r.v=lnV(r.z)*Math.min(1,.5+s.t*.5)*(r.stum>0?lerp(1,.45,r.stum/.9):1)*(s.turbo>0?1.45:1);
  r.z+=r.v*dt;r.ph+=dt*(7+r.v*.6);
  lnSpawn();
- for(const w of s.rows){if(w.done)continue;for(const o of w.obs)if(o.type=='track'&&o.st=='set'){if(w.z-r.z>r.v*LN.lock[lv]+2)o.lane=r.lane;const tx=LX[o.lane+1];o.px=o.px==null?tx:o.px+(tx-o.px)*Math.min(1,dt*9)}}
+ const vz=lerp(LN.vz0[lv],LN.vz1[lv],lnU(r.z));for(const w of s.rows)if(!w.done&&w.z-r.z<VIS-4){w.vz=vz;w.z-=vz*dt*(s.dead>0?0:1)}
+ for(const w of s.rows){if(w.done)continue;for(const o of w.obs)if(o.type=='track'&&o.st=='set'){if(w.z-r.z>(r.v+(w.vz||0))*LN.lock[lv]+2)o.lane=r.lane;const tx=LX[o.lane+1];o.px=o.px==null?tx:o.px+(tx-o.px)*Math.min(1,dt*9)}}
  for(const w of s.rows){if(w.done||w.z>r.z)continue;w.done=1;for(const o of w.obs){lnMeet(o);if(s.dead>0)return}}
  for(const it of s.items)if(!it.got&&it.z<=r.z+.5&&it.z>r.z-1.5&&Math.abs(LX[it.lane+1]-r.X)<58)lnGet(it);
  if(s.rows.length&&s.rows[0].z<r.z-6)s.rows=s.rows.filter(w=>w.z>r.z-6);
@@ -770,7 +771,7 @@ function lnDraw(c){
    if(live&&zr>-1){const cu=CUE[o.type];lnPatch(c,(o.type=='pair'?X:X)-54,(o.type=='pair'?LX[o.lane+2]:X)+54,w.z,cz,cu[1],.42*al)}
    const sv=rS(zr),man2=(X2,z2,op)=>ents.push([z2,()=>{const zz=z2-cz;if(zz<-4.8)return;const q=rS(zz);man(c,300+X2*q,rY(zz),Object.assign({k:K(s.r,o.num),sc:q,kq:1,al,nonum:q<.6,mv:0},op))}]);
    if(o.st=='fall'&&o.sub!='dummy'){if(o.type=='low'&&o.sub=='pile'){man2(X-24,w.z,{down:true,dir:1});man2(X+22,w.z-.05,{down:true,dir:-1})}else man2(o.X??X,w.z,{down:o.ft>.2,dive:o.ft<=.2?.3+o.ft*3.5:0,dir:o.fdir||1});continue}
-   if(o.type=='wall'||o.type=='track')man2(X,w.z,{view:'f',arms:'block',hop:Math.abs(Math.sin(E.t*6+o.ph))*4});
+   if(o.type=='wall'||o.type=='track')man2(X,w.z,zr>7&&w.vz?{view:'f',mv:1,ph:E.t*13+o.ph}:{view:'f',arms:'block',hop:Math.abs(Math.sin(E.t*6+o.ph))*4});
    else if(o.type=='pair'){const k=clamp((16-zr)/10,0,1);man2(X-26*(1-k),w.z,{view:'f',arms:'up',hop:Math.abs(Math.sin(E.t*7+o.ph))*4});man2(LX[o.lane+2]+26*(1-k),w.z+.02,{view:'f',arms:'up',hop:Math.abs(Math.sin(E.t*7+o.ph+1))*4})}
    else if(o.type=='arm')man2(o.X,w.z,{view:'s',mir:o.mir,arms:'stiff',adir:o.mir});
    else if(o.sub=='dive')man2(X-o.dir*44,w.z,{dive:1,dir:o.dir});
