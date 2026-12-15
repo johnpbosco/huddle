@@ -208,6 +208,7 @@ function setup(p,cov){
  sim={t:0,vt:0,off,ol,def,cov,carrier:null,air:null,ev:0,got:0,done:false,end:.7+Math.random()*1.8,play:p,ballAt:null,goal:L-fview().ytg*10,fx:null,dust:null};
  for(const k in off)initAnim(off[k],k=='QB'?'qb':'sk',0,k=='QB'?1.2:/^(TE|T2|T3|FB)$/.test(k)?1.22:k=='RB'?1.18:1.15);
  ol.forEach(o=>initAnim(o,'ol',0,1.12));def.forEach(d=>initAnim(d,d.r=='DL'?'dl':'db',Math.PI,d.r=='DL'?1.15:d.r=='LB'?1.18:1.12));
+ if(p.at===0&&!editing&&p.to&&off[p.to])give(p.to);
  paint();draw(0);
  $('#hudPlay').textContent=p.n||'New play';
  $('#hudDef').innerHTML=def.length?(S.level>=3||forceCov?`Defense: ${COVN[cov]}`:'Defense: hidden'):'No defense';
@@ -335,10 +336,10 @@ function renderCoach(p){
 /* ---------- play call ---------- */
 let curForm='f11',kind='all',page=0;
 const formsAvail=()=>Object.keys(FORMS).filter(f=>FORMS[f].lv<=S.level);
-function listPlays(){if(curForm=='mine')return S.mine.filter(p=>kind=='all'||p.t==kind||(kind=='run'&&p.t=='rpo'));if(kind=='all')return PLAYS.filter(p=>p.f==curForm);return [...PLAYS.filter(p=>p.lv<=S.level&&(p.t==kind||(kind=='run'&&p.t=='rpo'))),...S.mine.filter(p=>p.t==kind)]}
+function listPlays(){if(curForm=='mine')return S.mine.filter(p=>kind=='all'||p.t==kind||(kind=='run'&&p.t=='rpo'));if(kind=='all')return PLAYS.filter(p=>p.f==curForm&&(p.lv||1)<=S.level);return [...PLAYS.filter(p=>p.lv<=S.level&&(p.t==kind||(kind=='run'&&p.t=='rpo'))),...S.mine.filter(p=>p.t==kind)]}
 function mini(p,vb){const F={...FORMS[p.f].p,...(p.pos||{})},hot=new Set([p.to,p.alt]);
  let s=`<svg viewBox="${vb||'0 150 533 330'}" aria-hidden="true"><line x1="0" x2="533" y1="${L}" y2="${L}" stroke="#ffffff40" stroke-width="3"/><line x1="0" x2="533" y1="${L-100}" y2="${L-100}" stroke="#ffffff1a" stroke-width="3"/>`;
- for(const k in F){const r=p.r[k];if(!r||!r.length||k=='QB')continue;const st=[F[k][0],L+F[k][1]];s+=`<polyline points="${[st,...r.map(a=>[a[0],L+a[1]])].join(' ')}" fill="none" stroke="${hot.has(k)?'#ffd84d':'#fff'}" stroke-width="${hot.has(k)?8:5}" stroke-linejoin="round" stroke-linecap="round" opacity="${hot.has(k)?1:.7}"/>`}
+ for(const k in F){const r=p.r[k];if(!r||!r.length||(k=='QB'&&p.to!='QB'))continue;const st=[F[k][0],L+F[k][1]];s+=`<polyline points="${[st,...r.map(a=>[a[0],L+a[1]])].join(' ')}" fill="none" stroke="${hot.has(k)?'#ffd84d':'#fff'}" stroke-width="${hot.has(k)?8:5}" stroke-linejoin="round" stroke-linecap="round" opacity="${hot.has(k)?1:.7}"/>`}
  [222,244,266,288,310].forEach(x=>s+=`<rect x="${x-8}" y="${L+4}" width="16" height="16" rx="3" fill="#ffffff80"/>`);
  for(const k in F)s+=`<circle cx="${F[k][0]}" cy="${L+F[k][1]}" r="12" fill="${k=='QB'?'var(--acc)':'#fff'}"/>`;return s+'</svg>'}
 function renderCall(){
@@ -347,7 +348,7 @@ function renderCall(){
  $('#forms').innerHTML=fa.map(f=>`<button data-f="${f}" aria-pressed="${f==curForm}"><b>${FORMS[f].name}</b><small>${FORMS[f].pers} personnel</small></button>`).join('')+(S.mine.length?`<button data-f="mine" aria-pressed="${curForm=='mine'}"><b>My plays</b><small>${S.mine.length} saved</small></button>`:'');
  $$('#kindTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==kind));
  const all=listPlays(),pages=Math.max(1,Math.ceil(all.length/6));page=Math.min(page,pages-1);
- $('#cards').innerHTML=all.slice(page*6,page*6+6).map(p=>`<button class="pc" data-id="${esc(p.id)}" aria-pressed="${p.id==cur.id}">${mini(p)}<div><span class="rt">${p.t=='rpo'?'RPO':p.t=='run'?'RUN':'PASS'}</span><b>${esc(p.n)}</b><small>${FORMS[p.f].name} ${FORMS[p.f].pers}</small></div></button>`).join('')||'<p class="mut">No plays here yet.</p>';
+ $('#cards').innerHTML=all.slice(page*6,page*6+6).map(p=>`<button class="pc" data-id="${esc(p.id)}" aria-pressed="${p.id==cur.id}">${mini(p)}<div><span class="rt">${p.t=='rpo'?'RPO':p.t=='run'?'RUN':'PASS'}</span><b>${esc(p.n)}</b><small>${FORMS[p.f].name} ${FORMS[p.f].pers}</small>${p.desc?`<small class="pdesc">${esc(p.desc)}</small>`:''}</div></button>`).join('')||'<p class="mut">No plays here yet.</p>';
  $('#pgTxt').textContent=`Page ${page+1} of ${pages}`;$('#prev').disabled=page==0;$('#next').disabled=page>=pages-1;
  $('#fdesc').innerHTML=curForm=='mine'?'Plays you drew yourself.':kind=='all'?`${esc(FORMS[curForm].desc)} <button class="link" data-form="${curForm}">See it</button>`:`Every ${kind} play you've unlocked.`;
  $('#defWrap').style.display=S.level>=3?'flex':'none';$('#defSel').value=S.def;
@@ -368,12 +369,12 @@ $('#slow').onclick=e=>{slow=!slow;e.currentTarget.setAttribute('aria-pressed',sl
 /* ---------- designer ---------- */
 function prep(p){const q=clone(p),F={...FORMS[q.f].p,...(q.pos||{})};q.n=q.n||$('#eName').value.trim()||'New play';
  if(q.t=='pass'){q.at=throwAt(F,q.to,q.r);if(!q.r.QB||!q.r.QB.length)q.r.QB=[[F.QB[0],F.QB[1]+(F.QB[1]<40?38:12)]]}else q.at=q.to=='QB'?0:.55;return q}
-function fillForms(){$('#eForm').innerHTML=formsAvail().map(k=>`<option value="${k}"${k==ep.f?' selected':''}>${FORMS[k].name} (${FORMS[k].pers})</option>`).join('');fillTo()}
+function fillForms(){$('#eForm').innerHTML=formsAvail().filter(k=>!FORMS[k].snap).map(k=>`<option value="${k}"${k==ep.f?' selected':''}>${FORMS[k].name} (${FORMS[k].pers})</option>`).join('');fillTo()}
 function fillTo(){const ks=Object.keys(FORMS[ep.f].p).filter(k=>ep.t=='run'||k!='QB');if(!ks.includes(ep.to))ep.to=ep.t=='run'?(ks.includes('RB')?'RB':'QB'):ks.find(k=>k!='QB');
  $('#eTo').innerHTML=ks.map(k=>`<option value="${k}"${k==ep.to?' selected':''}>${esc(N(k))} (${TAG[k]})</option>`).join('');$('#eType').value=ep.t}
 function refreshEdit(){setup(ep);renderCoach(prep(ep))}
 function startEdit(){if(running){cancelAnimationFrame(raf);running=false}editing=true;document.body.classList.add('editing');svg.classList.add('edit');
- const base=cur.t=='rpo'?{...cur,t:'pass',to:cur.alt}:cur;ep={f:FORMS[base.f].lv<=S.level?base.f:'f11',pos:clone(base.pos||{}),r:{},t:base.t,to:base.to,n:''};
+ const base=cur.t=='rpo'?{...cur,t:'pass',to:cur.alt}:cur;ep={f:FORMS[base.f].lv<=S.level&&!FORMS[base.f].snap?base.f:'f11',pos:clone(base.pos||{}),r:{},t:base.t,to:base.to,n:''};
  if(ep.f==base.f)for(const k in base.r)if(k!='QB')ep.r[k]=clone(base.r[k]);sel=null;fillForms();$('#eName').value='';$('#res').hidden=true;refreshEdit()}
 function stopEdit(){editing=false;document.body.classList.remove('editing');svg.classList.remove('edit');sel=null;pick(cur)}
 $('#editBtn').onclick=startEdit;$('#eCancel').onclick=stopEdit;

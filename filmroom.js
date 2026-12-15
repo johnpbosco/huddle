@@ -133,7 +133,7 @@ function dot(x,y,lbl,hot){return `<g><circle cx="${x}" cy="${y}" r="17" style="f
 function lineMen(){return LINE.map(x=>`<rect x="${x-9}" y="1" width="18" height="18" rx="4" style="fill:#c9d3df;stroke:#0b1220;stroke-width:2"/>`).join('')}
 /* a play from PLAYS, drawn from its own formation and paths */
 function playSVG(p){
- const F=FORMS[p.f];if(!F||!p.r)return '';const P=F.p;let g='';
+ const F=FORMS[p.f];if(!F||!p.r)return '';const P={...F.p,...(p.pos||{})};let g='';
  for(const k in p.r){const st=P[k];if(!st)continue;const pts=[st,...(p.r[k]||[])].map(q=>[q[0],q[1]]);if(pts.length<2)continue;
   const hot=k==p.to||k==p.alt,col=hot?'var(--acc)':'#ffffffb0',end=pts[pts.length-1],short=!hot&&Math.hypot(end[0]-st[0],end[1]-st[1])<30;
   g+=`<polyline points="${pts.map(q=>q.join(',')).join(' ')}" fill="none" style="stroke:${col}" stroke-width="${hot?7:4}" stroke-linecap="round" stroke-linejoin="round"${short?' stroke-opacity=".5"':''}/>`;
