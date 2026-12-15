@@ -13,7 +13,9 @@ for x in dep:
     k=x['gsis_id'];r=int(x['pos_rank'] or 9)
     rank[k]=min(rank.get(k,99),r)
 ros=collections.defaultdict(list)
+SEASON=''  # the roster file's own season, so January playoffs stay in the right year
 for x in csv.DictReader(open(D+'/rosters.csv',encoding='utf8')):
+    SEASON=SEASON or x['season']
     if x['status']!='ACT' or x['team'] not in idx:continue
     g=G.get(x['depth_chart_position']) or G.get(x['position'])
     if not g:continue
@@ -24,7 +26,7 @@ for t,l in ros.items():
     out[t]=[[n,g,num,r,dp,eid] for n,g,num,r,dp,eid in l]
 games=[]
 for x in csv.DictReader(open(D+'/games.csv',encoding='utf8')):
-    if x['season']!='2026' or x['away_team'] not in idx:continue
+    if x['season']!=SEASON or x['away_team'] not in idx:continue
     games.append([int(x['week']),x['gameday'],idx[x['away_team']],idx[x['home_team']],int(x['away_score']) if x['away_score'] else None,int(x['home_score']) if x['home_score'] else None,x['game_type']])
 out_js=sys.argv[2] if len(sys.argv)>2 else 'data.js'
 open(out_js,'w',encoding='utf8').write('window.HD='+json.dumps({'asof':max(latest.values())[:10],'ros':out,'games':games},separators=(',',':'))+';')

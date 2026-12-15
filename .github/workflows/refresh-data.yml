@@ -1,0 +1,45 @@
+# Rebuilds data.js (rosters, depth charts, schedule and final scores) from nflverse
+# every Tuesday morning, after the Monday night game, and pushes it if anything
+# changed. GitHub Pages republishes on that push. Live scores during games come
+# from ESPN in the app itself; this is the weekly baseline behind them.
+# Run it by hand from the Actions tab with "Run workflow".
+name: Refresh rosters and scores
+
+on:
+  schedule:
+    - cron: "0 12 * * 2"   # Tuesday 12:00 UTC (8am ET)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download nflverse data
+        run: |
+          mkdir -p /tmp/nfl
+          # The season is the year it started: January and February are last year's playoffs.
+          Y=$(date +%Y); [ "$(date +%-m)" -lt 3 ] && Y=$((Y-1))
+          curl -fsSL -o /tmp/nfl/rosters.csv https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_$Y.csv
+          curl -fsSL -o /tmp/nfl/depth.csv   https://github.com/nflverse/nflverse-data/releases/download/depth_charts/depth_charts_$Y.csv
+          curl -fsSL -o /tmp/nfl/games.csv   https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv
+
+      - name: Rebuild data.js
+        run: python data-pipeline/mkdata.py /tmp/nfl data.js
+
+      - name: Commit if changed
+        run: |
+          if git diff --quiet data.js; then echo "No changes."; exit 0; fi
+          git config user.name "huddle-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data.js
+          git commit -m "Weekly roster and score refresh"
+          git push
