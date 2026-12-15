@@ -601,7 +601,7 @@ function hearts(){return'<span class="ar-hearts">'+'♥'.repeat(Math.max(0,E.liv
    keeps going. Speed grows slowly with the yards. */
 const RHZ=30,RRY=690,RZ0=30,RW=265,ZF=150,VIS=62,LX=[-120,0,120],HIT=44,TDY=100;
 const rS=zr=>RZ0/Math.max(1,zr+RZ0),rY=zr=>RHZ+(RRY-RHZ)*rS(zr);
-const LN={v0:[8,9.5,11],vmax:[12.5,14.5,17],rampD:[900,700,500],post:[.0025,.003,.004],vtop:[17,20,24],gap0:[14,12,10],gapMin:[8.5,7.5,6.5],app:[24,24,24],solo:[25,10,0],vz0:[2.5,3.5,4.5],vz1:[4.5,6,7.5],lock:[.85,.7,.55],
+const LN={v0:[9,9.5,11],vmax:[14,14.5,17],rampD:[600,700,500],post:[.003,.003,.004],vtop:[17,20,24],gap0:[13,12,10],gapMin:[8.5,7.5,6.5],app:[24,24,24],solo:[25,10,0],vz0:[3,3.5,4.5],vz1:[4.5,6,7.5],lock:[.85,.7,.55],
  two0:[.35,.5,.65],two1:[.7,.85,.95],helm:[4,3,2],air:[.8,.7,.62],spin:[.62,.55,.48],
  W:[{wall:2,low:3,arm:3,pair:1,track:2},{wall:2,low:3,arm:3,pair:2,track:3},{wall:2,low:3,arm:3,pair:3,track:4}]};
 const CUE={track:['JUKE!','#ff9f1c'],wall:['MOVE!','#ff5a5a'],pair:['MOVE!','#ff5a5a'],low:['HURDLE!','#4aa3ff'],arm:['SPIN!','#c084fc']};
