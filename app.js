@@ -40,7 +40,7 @@ const sitNow=()=>S.mode=='drive'?S.drive:null;
 function toast(h){const d=document.createElement('div');d.innerHTML=h;$('#toast').appendChild(d);setTimeout(()=>d.remove(),2600)}
 const RANKS=[[0,'Rookie Coach'],[150,'Position Coach'],[400,'Coordinator'],[800,'Head Coach'],[1500,'Hall of Fame Coach']];
 const rankOf=x=>{let i=0;RANKS.forEach((r,j)=>{if(x>=r[0])i=j});return i};
-function addXP(n,why){const r0=rankOf(S.xp);S.xp+=n;toast(`<b>+${n} XP</b> · ${esc(why)}`);const r1=rankOf(S.xp);if(r1>r0)setTimeout(()=>{toast(`Promoted to <b>${RANKS[r1][1]}</b>!`);confetti(TEAMS[S.team][2],accOf(S.team),90)},700);checkBadges();save();renderHome()}
+function addXP(n,why){queueMicrotask(()=>HUD.emit('xp',{n,why}));const r0=rankOf(S.xp);S.xp+=n;toast(`<b>+${n} XP</b> · ${esc(why)}`);const r1=rankOf(S.xp);if(r1>r0)setTimeout(()=>{toast(`Promoted to <b>${RANKS[r1][1]}</b>!`);confetti(TEAMS[S.team][2],accOf(S.team),90)},700);checkBadges();save();renderHome()}
 const BADGES=[{id:'td',l:'TD',n:'First Touchdown',t:'Score a touchdown on a drive'},{id:'film',l:'FS',n:'Film Study',t:'Finish 3 Coach School lessons'},{id:'det',l:'DD',n:'Defense Detective',t:'Get 5 Coach’s Challenges right'},{id:'play',l:'PM',n:'Playmaker',t:'Draw and save your own play'},{id:'mic',l:'MIC',n:'Broadcaster',t:'Make 10 calls in Game Center'},{id:'drv',l:'DM',n:'Drive Master',t:'Score 3 drive touchdowns'},{id:'ref',l:'REF',n:'Sheriff',t:'Throw 5 flags'},{id:'hc',l:'HC',n:'Head Coach',t:'Reach 800 XP'}];
 function checkBadges(){const st=S.stats,has={td:st.driveTD>=1,film:Object.keys(S.lessons).length>=3,det:st.chal>=5,play:st.saved>=1,mic:st.calls>=10,drv:st.driveTD>=3,ref:st.flags>=5,hc:S.xp>=800};
  BADGES.forEach(b=>{if(has[b.id]&&!S.badges.includes(b.id)){S.badges.push(b.id);setTimeout(()=>toast(`Badge unlocked: <b>${b.n}</b>`),400)}})}
@@ -167,6 +167,7 @@ function finish(kind,d){const s=sim;if(s.done)return;s.done=true;
  call+=({td:`${who} is in the end zone. TOUCHDOWN, ${tn(S.team)}!`,tackle:`Brought down by the ${d&&ROLE[d.r]} at the ${spot}. ${gain}`,oob:`Pushed out of bounds at the ${spot}. ${gain}`,down:`Down at the ${spot}. ${gain}`,inc:`Incomplete! The ${d&&ROLE[d.r]} knocks it away.`,int:`INTERCEPTED! The ${d&&ROLE[d.r]} jumps the route!`,sack:`SACKED by the ${d&&ROLE[d.r]}! ${gain}`})[kind];
  const big=kind=='td'?'TOUCHDOWN!':kind=='inc'?'Incomplete':kind=='int'?'Interception':kind=='sack'?`Sack, ${yds}`:(yds>=0?'+':'')+yds+' yards';
  const a=analyze(p,null,N);
+ queueMicrotask(()=>HUD.emit('play',{kind,yds,call,big,play:p,cov:s.cov,team:S.team}));
  const fitTxt=s.cov&&a.best?(a.best.includes(s.cov)?`They were in ${covChip(s.cov,'good')} and this play is built to beat it. Good call, Coach.`:a.worst==s.cov?`They were in ${covChip(s.cov,'bad')}, this play's weak spot. Next time try a ${covChip(a.best[0])} beater.`:`They were in ${covChip(s.cov)}. This play works best against ${a.best.map(x=>covChip(x)).join(' ')}.`):'';
  let dmsg='';if(S.mode=='drive'&&!editing)dmsg=driveAfter(kind,kind=='inc'?0:yds);
  const live=S.games.filter(g=>!g.final&&(g.a==S.team||g.b==S.team));
@@ -360,7 +361,7 @@ let cSide=0,cEv='rtd',cDirty=false,lf='all';const typed={};
 const G=()=>S.games.find(g=>g.id==S.sel);
 function callText(g,side,ev,P,y,pen){const t=tn(side?g.b:g.a),a=P[0]||'',b=P[1]||'';pen=pen||['',0];
  return ({rtd:`${a||t} ${y?`breaks loose, ${y} yards... `:''}for the TOUCHDOWN!`,ptd:`${b?b+' finds '+(a||'him')+'... ':''}${a||t} for the TOUCHDOWN!${y?` ${y} yards!`:''}`,dtd:`${a||t} takes it all the way back! TOUCHDOWN ${t}!`,xp:`${a?a+'’s':'The'} extra point is good.`,two:`${a||t} gets in! Two points!`,fg:`${y?y+'-yard ':''}field goal... it’s GOOD!${a?' '+a+'!':''}`,saf:`SAFETY! ${a||t} drops him in the end zone!`,int:`PICKED OFF! ${a||t} with the interception!`,fum:`FUMBLE! ${a||'The '+t} recover${a?'s':''} it!`,sack:`${a||t} gets to the quarterback! SACK!`,big:`${a||t} breaks free for ${y||'a big'} ${y?'yards':'gain'}!`,pen:`FLAG! ${pen[0]}${a?', '+a:''}, ${t}. ${pen[1]} yard penalty.`,note:''})[ev]}
-function logEvent(g,side,ev,P,y,pen,text,quiet){const e=EV[ev];if(side)g.sb+=e.pts;else g.sa+=e.pts;
+function logEvent(g,side,ev,P,y,pen,text,quiet){const e=EV[ev];queueMicrotask(()=>HUD.emit('call',{g,side,ev,P,y,pen,text,quiet,team:side?g.b:g.a}));if(side)g.sb+=e.pts;else g.sa+=e.pts;
  g.log.push({q:g.q,side,ev,pts:e.pts,P:P.filter(Boolean),y,pen,text});const tm=side?g.b:g.a;S.names[tm]=[...new Set([...(S.names[tm]||[]),...P.filter(Boolean)])].slice(-40);
  S.stats.calls++;if(ev=='pen')S.stats.flags++;checkBadges();touch(g);renderGames();speak(text);
  if(e.td&&!quiet)celebrate(tm,text,P[0])}
@@ -409,7 +410,7 @@ function openNew(){const f=$('#newForm');f.hidden=false;const o=TEAMS.map((t,i)=
  $('#slateWk').textContent=`Weeks ${wk}–${wk+1} · scores as of ${fmtDay(HD.asof)}`;
  $('#slate').innerHTML=gs.map((g,i)=>`<button data-sl="${HD.games.indexOf(g)}"><div class="row" style="gap:6px">${LOGO(g[2])}<b>${esc(tn(g[2]))}</b>${g[4]!=null?` ${g[4]}`:''} <span class="mut">at</span> ${LOGO(g[3])}<b>${esc(tn(g[3]))}</b>${g[5]!=null?` ${g[5]}`:''}</div><small class="mut">Week ${g[0]} · ${fmtDay(g[1])}${LIVE[liveKey(g)]?` · <span class="live">LIVE</span> ${LIVE[liveKey(g)].a}–${LIVE[liveKey(g)].h}, ${esc(LIVE[liveKey(g)].d)}`:g[4]!=null?' · Final':''}</small></button>`).join('');
  f.scrollIntoView({behavior:'smooth',block:'start'})}
-function startGame(a,b,kind,wk){const ng={id:'g'+Date.now(),a,b,sa:0,sb:0,q:1,kind,log:[],final:false,wk,date:todayStr(),t:Date.now()};S.games.push(ng);S.sel=ng.id;cSide=0;$('#newForm').hidden=true;touch(ng);renderGames()}
+function startGame(a,b,kind,wk){const ng={id:'g'+Date.now(),a,b,sa:0,sb:0,q:1,kind,log:[],final:false,wk,date:todayStr(),t:Date.now()};S.games.push(ng);S.sel=ng.id;cSide=0;$('#newForm').hidden=true;touch(ng);renderGames();HUD.emit('gamestart',ng)}
 $('#newBtn').onclick=openNew;
 $('#v-games').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const g=G();
  if(b.dataset.g){S.sel=b.dataset.g;save();renderGames()}
@@ -470,7 +471,7 @@ function theme(){const i=S.team,[c,n,p,s]=TEAMS[i],r=document.documentElement.st
  r.setProperty('--p',p);r.setProperty('--s',s);r.setProperty('--acc',a);r.setProperty('--acct',txt(a));r.setProperty('--acc2',a==p?'#ffffff':a);r.setProperty('--pt',txt(p));
  renderTeam();renderHome();if(sim){buildTurf();paint();draw()}renderCoach(cur)}
 let view='home';
-function show(v){view=v;$$('.view').forEach(x=>x.hidden=x.id!='v-'+v);$$('.side button').forEach(b=>b.setAttribute('aria-current',b.dataset.v==v));if(v=='games')renderGames();if(v=='school')renderSchool();if(v=='home')renderHome();if(v=='play'){renderDrive();renderCall()}scrollTo(0,0)}
+function show(v){view=v;$$('.view').forEach(x=>x.hidden=x.id!='v-'+v);$$('.side button').forEach(b=>b.setAttribute('aria-current',b.dataset.v==v));if(v=='games')renderGames();if(v=='school')renderSchool();if(v=='home')renderHome();if(v=='play'){renderDrive();renderCall()}const X=VIEWS[v];if(X&&X.onShow)X.onShow(X.el);HUD.emit('view',v);scrollTo(0,0)}
 $$('.side button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 /* ---------- Live scores ----------
    ESPN's public scoreboard, read straight from the iPad (it allows browser requests).
@@ -507,9 +508,9 @@ function whistle(){if(!ac)return;try{const t=ac.currentTime,o=tone(2900,t,.35,'s
 function horn(){if(!ac)return;try{const t0=ac.currentTime;[392,523,659,784,659,784].forEach((f,i)=>tone(f,t0+i*.15,i==5?.7:.14,'sawtooth',.08))}catch(e){}}
 function crowd(){if(!ac)return;try{const len=2.5,b=ac.createBuffer(1,ac.sampleRate*len,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;s.buffer=b;f.type='bandpass';f.frequency.value=900;f.Q.value=.6;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.4);g.gain.exponentialRampToValueAtTime(.001,t+len);s.connect(f).connect(g).connect(ac.destination);s.start(t)}catch(e){}}
 if('speechSynthesis' in window){TTS=window.speechSynthesis;$('#ttsBtn').hidden=false}
-function speak(t){if(!TTS||!S.tts||!t)return;try{TTS.cancel();const u=new SpeechSynthesisUtterance(t.slice(0,600));u.rate=1.08;TTS.speak(u)}catch(e){}}
+function speak(t){if(!S.tts||!t)return;if(HUD.announcer)return HUD.announcer(t);if(!TTS)return;try{TTS.cancel();const u=new SpeechSynthesisUtterance(t.slice(0,600));u.rate=1.08;TTS.speak(u)}catch(e){}}
 let celeT=0;
-function celebrate(ti,line,name){const [,,p,s]=TEAMS[ti],a0=accOf(ti),cs=a0==p?'#ffffff':a0,o=$('#cele'),st=$('#stage');
+function celebrate(ti,line,name){queueMicrotask(()=>HUD.emit('celebrate',{team:ti,line,name}));const [,,p,s]=TEAMS[ti],a0=accOf(ti),cs=a0==p?'#ffffff':a0,o=$('#cele'),st=$('#stage');
  o.style.setProperty('--cp',p);o.style.setProperty('--cs',cs);o.style.setProperty('--cst',txt(cs));
  $$('#stage .jf').forEach(e=>e.setAttribute('fill',p));$$('#stage .jf2').forEach(e=>e.setAttribute('fill',s));$('#stage .num').setAttribute('fill',cs);$('#stage .hs').setAttribute('stroke',s);$$('#stage .sk').forEach(e=>e.setAttribute('stroke',p));
  $('#stage .num').textContent=(name&&jersey(ti,name))||1+Math.floor(Math.random()*89);$('#celeWho').textContent=line||'';const cid=espnId(ti,name),cimg=$('#celeShot');cimg.hidden=!cid;if(cid)cimg.src=shotUrl(cid);
@@ -521,7 +522,33 @@ function confetti(p,s,n=220){if(matchMedia('(prefers-reduced-motion: reduce)').m
  const ps=Array.from({length:n},()=>({x:Math.random()*w,y:-20-Math.random()*h*.7,vx:Math.random()*4-2,vy:2+Math.random()*4,r:Math.random()*6.3,s:6+Math.random()*9,c:cols[Math.random()*5|0]}));
  let f=0;(function tick(){x.clearRect(0,0,w,h);ps.forEach(q=>{q.x+=q.vx+Math.sin((f+q.r*30)/18)*.8;q.y+=q.vy;q.vy+=.04;q.r+=.12;x.save();x.translate(q.x,q.y);x.rotate(q.r);x.fillStyle=q.c;x.fillRect(-q.s/2,-q.s/4,q.s,q.s/2);x.restore()});if(++f<240)requestAnimationFrame(tick);else x.clearRect(0,0,w,h)})()}
 
+/* ---------- HUD: the bridge the feature files plug into ----------
+   broadcast.js, scorebook.js, cards.js, arcade.js and filmroom.js each live in
+   their own file and reach the app only through window.HUD:
+     HUD.state()            the live state object (sync can replace S, so never cache it)
+     HUD.store(name)        a per-feature object inside the saved state; call HUD.save() after changing it
+     HUD.addView(spec)      a new screen with its own button on the side bar
+     HUD.on(event, fn)      'call' (Game Center), 'play' (a Playbook play ended), 'gamestart',
+                            'celebrate', 'xp', 'view'
+   Everything else is the app's own function, handed over as is. */
+const VIEWS={},HOOKS={};
+const HUD=window.HUD={
+ state:()=>S,save,addXP,toast,sheet,closeSheet,show,goPlay,celebrate,confetti,horn,crowd,whistle,
+ audio(){audio();return ac},
+ speakRaw(t){if(!TTS||!t)return;try{TTS.cancel();const u=new SpeechSynthesisUtterance(t.slice(0,600));u.rate=1.08;TTS.speak(u)}catch(e){}},
+ announcer:null,
+ store(name){S.x=S.x||{};return S.x[name]=S.x[name]||{}},
+ on(ev,fn){(HOOKS[ev]=HOOKS[ev]||[]).push(fn)},
+ emit(ev,d){(HOOKS[ev]||[]).forEach(f=>{try{f(d)}catch(e){console.error('HUD '+ev,e)}})},
+ addView({id,label,icon,html='',onShow,before='team'}){
+  const sec=document.createElement('section');sec.id='v-'+id;sec.className='view';sec.hidden=true;sec.innerHTML=html;
+  const last=$$('section.view').pop();last.after(sec);
+  const b=document.createElement('button');b.dataset.v=id;b.innerHTML=`<svg viewBox="0 0 24 24">${icon||'<circle cx="12" cy="12" r="8"/>'}</svg>${esc(label)}`;b.onclick=()=>show(id);
+  const ref=$(`.side button[data-v="${before}"]`);ref?ref.before(b):$('.side').appendChild(b);
+  VIEWS[id]={el:sec,onShow};return sec}
+};
+
 /* ---------- boot ---------- */
 renderAll();pick(cur);show('home');initSync();pullLive();
-window.__huddle={S,show,goPlay};
+window.__huddle={get S(){return S},show,goPlay};
 }
