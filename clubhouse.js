@@ -82,7 +82,9 @@ function sfx(kind){if(muted())return;
   else if(kind=='flip')tone(ac,520+Math.random()*80,t,.07,'square',.03);
   else if(kind=='win'||kind=='level'||kind=='big')[523,659,784,1047].forEach((f,i)=>tone(ac,f,t+i*.11,i==3?.5:.14,'triangle',.15));
  }catch(e){}}
-function bump(key,n=1){const s=st();s.n[key]=(s.n[key]|0)+n;H.save();return s.n[key]}
+const BUMPS=[];
+function bump(key,n=1){const s=st();s.n[key]=(s.n[key]|0)+n;H.save();BUMPS.forEach(f=>{try{f(key,s.n[key])}catch(e){console.error('club bump',e)}});return s.n[key]}
+const onBump=fn=>BUMPS.push(fn);
 const count=key=>st().n[key]|0;
 
 /* the level-up moment */
@@ -128,5 +130,5 @@ function schoolCard(){
 }
 schoolCard();
 
-window.__club={add,open,home,top,sfx,levelUp,bump,count,rng,shuf,hash,today,dayNum,myTeam,tcol,esc:escH,muted,get cur(){return cur},GAMES};
+window.__club={add,open,home,top,sfx,levelUp,bump,onBump,count,rng,shuf,hash,today,dayNum,myTeam,tcol,esc:escH,muted,get cur(){return cur},GAMES};
 })();
