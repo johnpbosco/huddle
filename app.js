@@ -646,13 +646,22 @@ function renderAll(){theme();renderDrive();renderCall();renderSchool();renderGam
 
 /* ---------- audio / tts / celebration ---------- */
 let ac=null,TTS=null;
-function audio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state=='suspended')ac.resume()}catch(e){}}
+/* with Silent Mode on, iPadOS mutes Web Audio (every sound effect) unless the page says it is real playback */
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+function audio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!='running')ac.resume()}catch(e){}}
+/* the context comes back 'interrupted' after the iPad sleeps or switches apps */
+document.addEventListener('pointerdown',()=>{try{if(ac&&ac.state!='running')ac.resume()}catch(e){}},{capture:true});
 function tone(f,t,len,type='sine',g0=.08){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(g0,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len+.05);return o}
 function whistle(){if(window.HUD&&HUD.sfx&&HUD.sfx.ok('whistle')){HUD.sfx('whistle',{dur:.35});return}if(!ac)return;try{const t=ac.currentTime,o=tone(2900,t,.35,'sine',.05);const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=28;lg.gain.value=90;l.connect(lg).connect(o.frequency);l.start(t);l.stop(t+.4)}catch(e){}}
 function horn(){if(window.HUD&&HUD.sfx&&HUD.sfx.ok('airhorn')){HUD.sfx('airhorn');return}if(!ac)return;try{const t0=ac.currentTime;[392,523,659,784,659,784].forEach((f,i)=>tone(f,t0+i*.15,i==5?.7:.14,'sawtooth',.08))}catch(e){}}
 function crowd(){if(window.HUD&&HUD.sfx&&HUD.sfx.ok('roar')){HUD.sfx('roar');return}if(!ac)return;try{const len=2.5,b=ac.createBuffer(1,ac.sampleRate*len,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;s.buffer=b;f.type='bandpass';f.frequency.value=900;f.Q.value=.6;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.4);g.gain.exponentialRampToValueAtTime(.001,t+len);s.connect(f).connect(g).connect(ac.destination);s.start(t)}catch(e){}}
 if('speechSynthesis' in window){TTS=window.speechSynthesis;$('#ttsBtn').hidden=false}
-function speak(t){if(!S.tts||!t)return;if(HUD.announcer)return HUD.announcer(t);if(!TTS)return;try{TTS.cancel();const u=new SpeechSynthesisUtterance(t.slice(0,600));u.rate=1.08;TTS.speak(u)}catch(e){}}
+/* iPad: WebKit drops an utterance queued in the same tick as cancel(), and keeps speech blocked unless the first one starts inside a tap */
+let ttsT=0,ttsOK=false;
+function ttsSay(t){try{const u=new SpeechSynthesisUtterance(t.slice(0,600));u.rate=1.08;u.onstart=()=>{ttsOK=true};clearTimeout(ttsT);
+ if(TTS.speaking||TTS.pending){TTS.cancel();ttsT=setTimeout(()=>{TTS.resume();TTS.speak(u)},60)}else{TTS.resume();TTS.speak(u)}}catch(e){}}
+document.addEventListener('pointerdown',()=>{if(!TTS||ttsOK||!S.tts)return;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;u.onstart=()=>{ttsOK=true};TTS.speak(u)}catch(e){}},{capture:true});
+function speak(t){if(!S.tts||!t)return;if(HUD.announcer)return HUD.announcer(t);if(!TTS)return;ttsSay(t)}
 let celeT=0;
 function celebrate(ti,line,name){queueMicrotask(()=>HUD.emit('celebrate',{team:ti,line,name}));const [,,p,s]=TEAMS[ti],a0=accOf(ti),cs=a0==p?'#ffffff':a0,o=$('#cele'),st=$('#stage');
  o.style.setProperty('--cp',p);o.style.setProperty('--cs',cs);o.style.setProperty('--cst',txt(cs));
@@ -679,7 +688,7 @@ const VIEWS={},HOOKS={};
 const HUD=window.HUD={
  state:()=>S,save,addXP,toast,sheet,closeSheet,show,goPlay,celebrate,confetti,horn,crowd,whistle,
  audio(){audio();return ac},
- speakRaw(t){if(!TTS||!t)return;try{TTS.cancel();const u=new SpeechSynthesisUtterance(t.slice(0,600));u.rate=1.08;TTS.speak(u)}catch(e){}},
+ speakRaw(t){if(!TTS||!t)return;ttsSay(t)},
  announcer:null,
  store(name){S.x=S.x||{};return S.x[name]=S.x[name]||{}},
  on(ev,fn){(HOOKS[ev]=HOOKS[ev]||[]).push(fn)},
