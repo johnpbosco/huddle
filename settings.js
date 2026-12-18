@@ -30,7 +30,7 @@ function render(){
  const S=HUD.state(),ar=HUD.store('arcade'),hasTTS='speechSynthesis' in window;
  sec.querySelector('#stSw').innerHTML=
   (hasTTS?sw('tts','Announcer voice','Calls the big plays out loud in the Broadcast Booth and in Matchup.',!!S.tts):'')+
-  sw('arcade','Arcade sounds','Whistles, hits, crowds and catches in the four Arcade games.',!ar.mute);
+  sw('arcade','Arcade sounds','Whistles, hits, crowds and catches in the four Arcade games and the Clubhouse games.',!ar.mute);
  const mu=sec.querySelector('#stMu');if(window.__music&&__music.renderSettings)__music.renderSettings(mu);else mu.innerHTML='';
  const bc=sec.querySelector('#stBc');
  if(window.__broadcast&&__broadcast.renderSettings)__broadcast.renderSettings(bc);
