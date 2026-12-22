@@ -199,16 +199,18 @@ function render(){const s=sim;
   else{const q=s.off.QB;bx=q.x;by=q.y-12}}
  B.setAttribute('transform',`translate(${f1(bx)},${f1(by)}) rotate(${f1(br)}) scale(${bsc.toFixed(2)})`);
  if(bs){bs.style.display=shOn?'':'none';if(shOn)bs.setAttribute('transform',`translate(${f1(gx+2)},${f1(gy+3)})`)}}
-function setup(p,cov){
- cancelAnimationFrame(praf);buildTurf();
+let FAST=false;
+function setup(p,cov,force){
+ if(!FAST){cancelAnimationFrame(praf);buildTurf()}
  const F={...FORMS[p.f].p,...(p.pos||{})},off={};
  for(const k in F){const [x,dy]=F[k];off[k]={k,x,y:L+dy,sx:x,sy:L+dy,path:(p.r[k]||[]).map(a=>[a[0],L+a[1],a[2]]),sp:SPEED[k],vx:0,vy:0,wt:0}}
  const ol=[222,244,266,288,310].map(x=>({x,y:L+12}));
- const def=!editing&&cov?mkDef(off,cov):[];
+ const def=cov&&(!editing||force)?mkDef(off,cov):[];
  sim={t:0,vt:0,off,ol,def,cov,carrier:null,air:null,ev:0,got:0,done:false,end:.7+Math.random()*1.8,play:p,ballAt:null,goal:L-fview().ytg*10,fx:null,dust:null};
  for(const k in off)initAnim(off[k],k=='QB'?'qb':'sk',0,k=='QB'?1.2:/^(TE|T2|T3|FB)$/.test(k)?1.22:k=='RB'?1.18:1.15);
  ol.forEach(o=>initAnim(o,'ol',0,1.12));def.forEach(d=>initAnim(d,d.r=='DL'?'dl':'db',Math.PI,d.r=='DL'?1.15:d.r=='LB'?1.18:1.12));
- if(p.at===0&&!editing&&p.to&&off[p.to])give(p.to);
+ if(p.at===0&&(!editing||force)&&p.to&&off[p.to])give(p.to);
+ if(FAST)return;
  paint();draw(0);
  $('#hudPlay').textContent=p.n||'New play';
  $('#hudDef').innerHTML=def.length?(S.level>=3||forceCov?`Defense: ${COVN[cov]}`:'Defense: hidden'):'No defense';
@@ -246,10 +248,13 @@ function step(dt){const s=sim,p=s.play;s.t+=dt;
  if(s.t>12)finish('down')}
 function catchBall(){const s=sim,a=s.air;s.air=null;
  if(s.def.length){let nd=null,m=1e9;for(const d of s.def){const dd=Math.hypot(d.x-a.tx,d.y-a.ty);if(dd<m){m=dd;nd=d}}const r=Math.random();s.ballAt=[a.tx,a.ty];
-  if(m<16){if(r<.08)return finish('int',nd);if(r<.42)return finish('inc',nd)}else if(m<28&&r<.2)return finish('inc',nd);s.ballAt=null}
+  const ft=HUD.fieldTune,rc=ft?ft.reach:1,im=ft?ft.intm:1,cm=ft?ft.incm:1,air=(L-a.ty)/10;
+  if(m<16*rc){if(r<.08*im)return finish('int',nd);if(r<.42*cm)return finish('inc',nd)}else if(m<28*rc&&r<.2*cm)return finish('inc',nd);
+  /* in a game, long throws are harder to complete even when nobody is close */
+  if(ft&&air>12&&Math.random()<Math.min(.5,(air-12)*ft.deep))return finish('inc',nd);s.ballAt=null}
  give(a.to);s.catT=s.vt}
 function stepDef(dt){const s=sim,c=s.carrier,q=s.off.QB;
- for(const d of s.def){if(d.miss&&s.t-d.miss<.7)continue;let tx,ty,sp=d.sp;
+ for(const d of s.def){if(d.miss&&s.t-d.miss<.7)continue;let tx,ty,sp=d.sp*(HUD.fieldTune?HUD.fieldTune.defSp:1);
   if(c){tx=c.x;ty=c.y+c.vy*14;if(['DL','LB','NB'].includes(d.r)&&s.t-s.got<1.1)sp*=d.r=='DL'?.2:.4}
   else if(s.air){tx=s.air.tx;ty=s.air.ty;sp*=.88}
   else if(d.mode=='man'){const m=s.off[d.m];tx=m.x;ty=m.y-16;sp=Math.min(sp,m.sp*.93)}
@@ -259,10 +264,11 @@ function stepDef(dt){const s=sim,c=s.carrier,q=s.off.QB;
   const dx=tx-d.x,dy=ty-d.y,l=Math.hypot(dx,dy);if(l>.5){const m=Math.min(l,sp*dt);d.x+=dx/l*m;d.y+=dy/l*m}
   if(!c&&!s.air&&!s.ev&&s.play.t!='run'&&Math.hypot(q.x-d.x,q.y-d.y)<14)return finish('sack',d);
   const blk=(d.r=='DL'&&s.t-s.got<1.6)||((d.r=='LB'||d.r=='NB')&&s.t-s.got<.7);
-  if(c&&!blk&&s.t-s.got>.25&&Math.hypot(c.x-d.x,c.y-d.y)<14){if(!d.miss&&Math.random()<.25){d.miss=s.t;d.missV=s.vt;c.jk=s.vt;c.jd=c.x>=d.x?1:-1;continue}return finish('tackle',d)}}}
+  if(c&&!blk&&s.t-s.got>.25&&Math.hypot(c.x-d.x,c.y-d.y)<14){if(!d.miss&&Math.random()<(HUD.fieldTune?HUD.fieldTune.miss:.25)){d.miss=s.t;d.missV=s.vt;c.jk=s.vt;c.jd=c.x>=d.x?1:-1;continue}return finish('tackle',d)}}}
 const ROLE={DL:'defensive lineman',LB:'linebacker',NB:'nickel corner',CB:'cornerback',S:'safety'};
 const ballOn=y=>y>50?`own ${100-y}`:y<50?`opponent ${y}`:'50';
 function finish(kind,d){const s=sim;if(s.done)return;s.done=true;
+ if(FAST){const cy=kind=='td'?s.goal:(kind=='inc'||kind=='int')?L:(kind=='sack'?s.off.QB:(s.carrier||s.off.QB)).y;s.res={kind,yds:Math.round((L-cy)/10)};return}
  const p=s.play,c=kind=='inc'||kind=='int'?s.off[p.t=='rpo'?p.alt:p.to]:(kind=='sack'?s.off.QB:(s.carrier||s.off.QB)),q=N('QB'),who=N(c.k);
  s.fx={kind,t0:s.vt,d,c,r:c};
  const y=kind=='td'?s.goal:(kind=='inc'||kind=='int')?L:c.y,yds=Math.round((L-y)/10),v=fview(),left=v.ytg-yds;
@@ -312,8 +318,13 @@ let raf=0,lt=0;
 function loop(ts){const dt=Math.min(.05,(ts-lt)/1000)*(slow?.45:1);lt=ts;const n=Math.max(1,Math.ceil(dt*120));for(let i=0;i<n&&!sim.done;i++)step(dt/n);draw(dt);if(!sim.done)raf=requestAnimationFrame(loop);else{running=false;post()}}
 function post(){const s=sim;let pl=performance.now();cancelAnimationFrame(praf);const f=ts=>{if(sim!==s||running)return;const dt=Math.min(.05,Math.max(0,ts-pl)/1000)*(slow?.45:1);pl=ts;draw(dt);if(s.fx&&s.vt-s.fx.t0<1.5)praf=requestAnimationFrame(f)};praf=requestAnimationFrame(f)}
 function pickCov(){if(forceCov)return forceCov;if(S.level<2)return null;if(S.level>=3&&S.def!='rand')return S.def;const o=S.level>=3?['c2','c3','c4','man','blitz']:['c2','c3','man'];return o[Math.random()*o.length|0]}
-function run(){audio();whistle();if(running)cancelAnimationFrame(raf);const p=editing?prep(ep):cur;setup(p,editing?null:pickCov());forceCov=null;$('#res').hidden=true;running=true;lt=performance.now();raf=requestAnimationFrame(loop)}
+/* a drawn play runs with no defense in Practice; in a game (forceCov set by the game) it runs against the game's call */
+function run(){audio();whistle();if(running)cancelAnimationFrame(raf);const p=editing?prep(ep):cur;setup(p,editing?forceCov:pickCov(),editing&&!!forceCov);forceCov=null;$('#res').hidden=true;running=true;lt=performance.now();raf=requestAnimationFrame(loop)}
 
+/* the same field play run to the end with no drawing (balance tests) */
+function fieldSim(p,cov,ytg){const sv={mode:S.mode,drive:{...S.drive}},sim0=sim;FAST=true;
+ try{S.mode='drive';S.drive={...S.drive,ytg:ytg||75};setup(p,cov,true);let n=0;while(!sim.done&&n++<2400)step(1/120);return sim.res||{kind:'down',yds:0}}
+ finally{FAST=false;S.mode=sv.mode;S.drive=sv.drive;sim=sim0}}
 /* ---------- coach take ---------- */
 function renderCoach(p){
  const a=analyze(p,sitNow(),N),h=[`<h3 style="font-size:20px;font-weight:800;letter-spacing:-.2px">Coach's take</h3>`];
@@ -369,12 +380,12 @@ $('#slow').onclick=e=>{slow=!slow;e.currentTarget.setAttribute('aria-pressed',sl
 /* ---------- designer ---------- */
 function prep(p){const q=clone(p),F={...FORMS[q.f].p,...(q.pos||{})};q.n=q.n||$('#eName').value.trim()||'New play';
  if(q.t=='pass'){q.at=throwAt(F,q.to,q.r);if(!q.r.QB||!q.r.QB.length)q.r.QB=[[F.QB[0],F.QB[1]+(F.QB[1]<40?38:12)]]}else q.at=q.to=='QB'?0:.55;return q}
-function fillForms(){$('#eForm').innerHTML=formsAvail().filter(k=>!FORMS[k].snap).map(k=>`<option value="${k}"${k==ep.f?' selected':''}>${FORMS[k].name} (${FORMS[k].pers})</option>`).join('');fillTo()}
+function fillForms(){$('#eForm').innerHTML=[...new Set([...formsAvail(),ep.f])].filter(k=>!FORMS[k].snap).map(k=>`<option value="${k}"${k==ep.f?' selected':''}>${FORMS[k].name} (${FORMS[k].pers})</option>`).join('');fillTo()}
 function fillTo(){const ks=Object.keys(FORMS[ep.f].p).filter(k=>ep.t=='run'||k!='QB');if(!ks.includes(ep.to))ep.to=ep.t=='run'?(ks.includes('RB')?'RB':'QB'):ks.find(k=>k!='QB');
  $('#eTo').innerHTML=ks.map(k=>`<option value="${k}"${k==ep.to?' selected':''}>${esc(N(k))} (${TAG[k]})</option>`).join('');$('#eType').value=ep.t}
 function refreshEdit(){setup(ep);renderCoach(prep(ep))}
 function startEdit(){if(running){cancelAnimationFrame(raf);running=false}editing=true;document.body.classList.add('editing');svg.classList.add('edit');
- const base=cur.t=='rpo'?{...cur,t:'pass',to:cur.alt}:cur;ep={f:FORMS[base.f].lv<=S.level&&!FORMS[base.f].snap?base.f:'f11',pos:clone(base.pos||{}),r:{},t:base.t,to:base.to,n:''};
+ const base=cur.t=='rpo'?{...cur,t:'pass',to:cur.alt}:cur;ep={f:(forceCov||FORMS[base.f].lv<=S.level)&&!FORMS[base.f].snap?base.f:'f11',pos:clone(base.pos||{}),r:{},t:base.t,to:base.to,n:''};
  if(ep.f==base.f)for(const k in base.r)if(k!='QB')ep.r[k]=clone(base.r[k]);sel=null;fillForms();$('#eName').value='';$('#res').hidden=true;refreshEdit()}
 function stopEdit(){editing=false;document.body.classList.remove('editing');svg.classList.remove('edit');sel=null;pick(cur)}
 $('#editBtn').onclick=startEdit;$('#eCancel').onclick=stopEdit;
@@ -686,7 +697,7 @@ function confetti(p,s,n=220){if(matchMedia('(prefers-reduced-motion: reduce)').m
    Everything else is the app's own function, handed over as is. */
 const VIEWS={},HOOKS={};
 const HUD=window.HUD={
- state:()=>S,save,addXP,toast,sheet,closeSheet,show,goPlay,celebrate,confetti,horn,crowd,whistle,
+ state:()=>S,save,fieldSim,startEdit,stopEdit,isEditing:()=>editing,addXP,toast,sheet,closeSheet,show,goPlay,celebrate,confetti,horn,crowd,whistle,
  audio(){audio();return ac},
  speakRaw(t){if(!TTS||!t)return;ttsSay(t)},
  announcer:null,

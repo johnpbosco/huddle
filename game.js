@@ -90,6 +90,8 @@ function addPl(side,name,pos,f,n){const g=G();if(!name)return;const key=side+'|'
 function resolve(p,cov,off){
  const g=G(),oT=g.t[off],dT=g.t[other(off)],RT=ratings();
  let e=(RT[oT]-RT[dT])/24;const dm={rookie:.28,pro:0,allpro:-.16}[g.diff]||0;e+=off=='me'?dm:-dm;
+ /* the defense gets wise to a play he keeps calling; a big lead makes the other team dig in */
+ const l=lead();if(off=='me'){e-=Math.max(0,repeats(p)-1)*.035+(l>=21?.12:l>=14?.06:0)}else e+=l>=21?.16:l>=14?.08:0;
  const fv=fitv(p,cov),ytg=g.ytg;
  let t=p.t;if(t=='rpo')t=(cov=='blitz'||R()<.5)?'pass':'run';
  const who=t=='pass'?(p.t=='rpo'?(p.alt||p.to):p.to):p.to;
@@ -254,7 +256,7 @@ function snapQuick(p){const g=G();const pat=g.ph=='pat2';if(!pat&&(g.ph!='snap'|
  const cov=cpuCov(p);sfx('whistle');
  if(pat){const sv={ytg:g.ytg,down:g.down,dist:g.dist};g.ytg=2;g.dist=2;const res=resolve(p,cov,'me');Object.assign(g,sv);
   const who=res.who=='QB'?nm(g.t.me,'QB'):nm(g.t.me,res.who);twoPt(res.kind=='td',who);if(res.kind=='td')setTimeout(()=>{try{HUD.celebrate(g.t.me,`${who} for two!`,who)}catch(e){}},200);return after()}
- const res=resolve(p,cov,'me');res.play=p;res.cov=cov;res.side='me';apply(res,'me');after()}
+ const res=resolve(p,cov,'me');used(p);res.play=p;res.cov=cov;res.side='me';apply(res,'me');after()}
 function myFourth(ch){const g=G();if(g.ph!='snap'||g.pos!='me'||g.down!=4)return;if(ch=='go'){g.go4=true;return after()}if(!preSnap())return after();
  if(ch=='fg')fieldGoal('me');else punt('me');after()}
 function simToMyBall(){let n=0;const g=G();
@@ -279,7 +281,7 @@ function simToEnd0(){let n=0;
   if(g.ph=='pat2'){g.ph='pat';continue}
   if(g.ph=='snap'){if(g.pos=='cpu'){snapCpuInner(R()<.6?coachCov()[0]:pickOne(COVS()));continue}
    if(g.down==4){const d=g.ytg+17;if(d<=50){if(preSnap())fieldGoal('me');continue}if(g.dist<=1&&g.ytg<=50){g.go4=true}else{if(preSnap())punt('me');continue}}
-   if(!preSnap())continue;const L2=myPlays(),p=coachPlay(L2)||L2[0];const cov=cpuCov(p);const res=resolve(p,cov,'me');res.play=p;res.cov=cov;res.side='me';apply(res,'me');continue}
+   if(!preSnap())continue;const L2=myPlays(),p=(TEST.pick?TEST.pick(L2):coachPlay(L2))||L2[0];const cov=cpuCov(p);const res=TEST.field?fieldRes(p,cov):resolve(p,cov,'me');if(!TEST.field)used(p);res.play=p;res.cov=cov;res.side='me';apply(res,'me');continue}
   break}
 }
 function myKickPat0(){const g=G(),ok=R()<.94;log(ok?`${kicker(g.t.me)} kicks the extra point. Good!`:`The extra point is no good.`,{side:'me'});if(ok)score('me',1);patDone('me')}
@@ -301,33 +303,59 @@ function finalize(){const g=G();if(g.ph=='final'&&g.xp)return;g.ph='final';g.run
  persist()}
 
 /* ---------- running his play on the Playbook field ---------- */
-function snapField(p){const g=G();const pat=g.ph=='pat2';if(!pat&&(g.ph!='snap'||g.pos!='me'))return;if(!pat&&!preSnap())return after();
- const s=S(),cov=cpuCov(p);
+function snapField(p,draw){const g=G();const pat=g.ph=='pat2';if(!pat&&(g.ph!='snap'||g.pos!='me'))return;if(!pat&&!preSnap())return after();
+ const s=S(),cov=cpuCov(p);HUD.fieldTune=fieldTune(p);
  g.snap={id:p.id,pat,cov,done:false,saved:{mode:s.mode,drive:{...(s.drive||{})},team:s.team}};
  s.mode='drive';s.drive={...(s.drive||{}),ytg:pat?2:g.ytg,down:pat?1:g.down,dist:pat?2:Math.min(g.dist,g.ytg),pts:g.sc.me};
  if(g.t.me!=s.team)s.team=g.t.me;
  persist();document.body.classList.add('gm-snap');snapBar();
- try{HUD.goPlay(p,cov)}catch(e){console.error(e);restoreSnap(true)}}
-function restoreSnap(all){const g=G();if(!g||!g.snap||!g.snap.saved)return;const s=S(),sv=g.snap.saved;s.mode=sv.mode;s.drive={...sv.drive};if(all){s.team=sv.team;g.snap=null;document.body.classList.remove('gm-snap')}save()}
-function backToGame(){const g=G();if(g&&g.snap){const sv=g.snap.saved;if(sv){const s=S();s.team=sv.team;if(!g.snap.done){s.mode=sv.mode;s.drive={...sv.drive}}}g.snap=null;persist()}
+ try{HUD.goPlay(p,cov);if(draw)startDraw()}catch(e){console.error(e);restoreSnap(true)}}
+/* drawing his own play on the field: the Playbook's designer, run against the game's defense */
+function startDraw(){const g=G();if(!g||!g.snap||g.snap.done)return;g.snap.draw=true;try{HUD.startEdit()}catch(e){console.error(e)}snapBar();try{$('#field').scrollIntoView({block:'center'})}catch(e){}}
+function stopDraw(){const g=G();if(!g||!g.snap||g.snap.done)return;g.snap.draw=false;try{if(HUD.isEditing())HUD.stopEdit();const p=findPlay(g.snap.id);if(p)HUD.goPlay(p,g.snap.cov)}catch(e){console.error(e)}snapBar()}
+function fieldBtn(){let b=$('.gm-fdraw');const box=$('#v-play .fieldbox');if(!b&&box){b=document.createElement('button');b.className='gm-fdraw';box.appendChild(b);b.addEventListener('click',()=>{const g=G();if(!g||!g.snap||g.snap.done)return;g.snap.draw?stopDraw():startDraw()})}
+ if(!b)return;const g=G(),on=g&&g.snap&&g.snap.draw;b.classList.toggle('hide',!g||!g.snap||g.snap.done);b.textContent=on?'✓ Use the Play':'✏️ Draw It'}
+function endDraw(){HUD.fieldTune=null;try{if(HUD.isEditing&&HUD.isEditing())HUD.stopEdit()}catch(e){}}
+function restoreSnap(all){const g=G();if(all)endDraw();if(!g||!g.snap||!g.snap.saved)return;const s=S(),sv=g.snap.saved;s.mode=sv.mode;s.drive={...sv.drive};if(all){s.team=sv.team;g.snap=null;document.body.classList.remove('gm-snap')}save()}
+function backToGame(){endDraw();const g=G();if(g&&g.snap){const sv=g.snap.saved;if(sv){const s=S();s.team=sv.team;if(!g.snap.done){s.mode=sv.mode;s.drive={...sv.drive}}}g.snap=null;persist()}
  document.body.classList.remove('gm-snap');clearTimeout(retT);if(curView!='game')HUD.show('game');else render()}
 let retT=0,curView='home';
+/* balance tests: TEST.field runs his offense through the real field sim, TEST.pick chooses his plays */
+const TEST={field:false,pick:null};
+function fieldRes(p,cov){const g=G();HUD.fieldTune=fieldTune(p);used(p);let d;try{d=HUD.fieldSim(p,cov,g.ytg)}finally{HUD.fieldTune=null}return toRes({kind:d.kind,yds:d.yds,call:'',play:p},p,cov)}
+/* ---------- keeping games close ----------
+   The field play is the same one he runs in Practice, so in a game the defense is tuned by the
+   difficulty, gets wise to a play he keeps calling, and plays harder when he is way ahead. */
+const TUNE={rookie:{sp:1,miss:.22,reach:1,intm:1,incm:1,deep:.008},pro:{sp:1.03,miss:.2,reach:1.06,intm:1.15,incm:1.06,deep:.01},allpro:{sp:1.07,miss:.16,reach:1.14,intm:1.35,incm:1.15,deep:.014}};
+const playKey=p=>p.mine||!p.id||String(p.id).startsWith('draw')?'draw:'+p.t+':'+(p.to||''):String(p.id);
+/* the defense remembers his last 8 calls */
+function used(p){const g=G();g.recent=(g.recent||[]).concat(playKey(p)).slice(-8)}
+function repeats(p){const g=G(),k=playKey(p);return (g.recent||[]).filter(x=>x==k).length}
+function lead(){const g=G();return g.sc.me-g.sc.cpu}
+function fieldTune(p){const g=G(),D=TUNE[g.diff]||TUNE.pro,a=Math.max(0,repeats(p)-1)*.03,l=lead(),rb=l>=21?.1:l>=14?.05:l<=-14?-.05:0;
+ return {defSp:D.sp+a+rb,miss:clamp(D.miss-a-rb/2,.04,.3),reach:D.reach*(1+a*2+rb),intm:D.intm*(1+a*3+rb*2),incm:D.incm*(1+a*2+rb),deep:D.deep*(1+a*5+rb*3)}}
+function toRes(d,p,cov){let kind=d.kind||'tackle',yds=Math.round(+d.yds||0);const call=d.call||'';
+ const passed=p.t=='pass'||kind=='inc'||kind=='int'||(p.t=='rpo'&&/throw/i.test(call));
+ const who=kind=='sack'?'QB':(/keeps it/i.test(call)?'QB':(p.t=='rpo'&&passed?(p.alt||p.to):p.to))||'RB';
+ if(!['td','tackle','oob','down','inc','int','sack'].includes(kind))kind='tackle';if(kind=='down')kind='tackle';
+ if(kind=='tackle'&&!passed&&R()<.012)kind='fumble';
+ return {kind,yds:kind=='inc'||kind=='int'?0:yds,pass:passed,who,field:true,air:routeDepth(p,who),play:p,cov,side:'me'}}
 HUD.on('play',d=>{const g=G();if(!g||!g.snap||g.snap.done)return;
  const p=d&&d.play||findPlay(g.snap.id)||{};const call=d&&d.call||'';let kind=d&&d.kind||'tackle',yds=Math.round(+(d&&d.yds)||0);
  const passed=p.t=='pass'||kind=='inc'||kind=='int'||(p.t=='rpo'&&/throw/i.test(call));
  let who=kind=='sack'?'QB':(/keeps it/i.test(call)?'QB':(p.t=='rpo'&&passed?(p.alt||p.to):p.to))||'RB';
  if(!['td','tackle','oob','down','inc','int','sack'].includes(kind))kind='tackle';if(kind=='down')kind='tackle';
  if(kind=='tackle'&&!passed&&R()<.012)kind='fumble';
- restoreSnap(false);g.snap.done=true;
+ restoreSnap(false);g.snap.done=true;HUD.fieldTune=null;used(p);
  if(g.snap.pat){const nmw=who=='QB'?nm(g.t.me,'QB'):nm(g.t.me,who);twoPt(kind=='td',nmw)}
  else{const res={kind,yds:kind=='inc'||kind=='int'?0:yds,pass:passed,who,field:true,air:routeDepth(p,who),play:p,cov:g.snap.cov,side:'me'};apply(res,'me')}
  persist();snapBar(true);
  const t0=Date.now();clearTimeout(retT);const wait=()=>{const c=$('#cele');if(curView!='play'){return}if((c&&!c.hidden)||Date.now()-t0<2600){retT=setTimeout(wait,300);return}backToGame()};retT=setTimeout(wait,600)});
 HUD.on('view',v=>{curView=v;const g=G();if(v!='play'&&g&&g.snap){backToGameQuiet()}if(v!='play')document.body.classList.remove('gm-snap')});
-function backToGameQuiet(){const g=G();if(!g||!g.snap)return;const sv=g.snap.saved,s=S();if(sv){s.team=sv.team;if(!g.snap.done){s.mode=sv.mode;s.drive={...sv.drive}}}g.snap=null;persist()}
-function snapBar(done){let b=$('#gm-snapbar');if(!b){b=document.createElement('div');b.id='gm-snapbar';document.body.appendChild(b);b.addEventListener('click',e=>{if(e.target.closest('[data-gm-back]'))backToGame()})}
+function backToGameQuiet(){endDraw();const g=G();if(!g||!g.snap)return;const sv=g.snap.saved,s=S();if(sv){s.team=sv.team;if(!g.snap.done){s.mode=sv.mode;s.drive={...sv.drive}}}g.snap=null;persist()}
+function snapBar(done){setTimeout(fieldBtn,0);let b=$('#gm-snapbar');if(!b){b=document.createElement('div');b.id='gm-snapbar';document.body.appendChild(b);b.addEventListener('click',e=>{if(e.target.closest('[data-gm-back]'))backToGame();else if(e.target.closest('[data-gm-draw]'))startDraw();else if(e.target.closest('[data-gm-undraw]'))stopDraw()})}
  const g=G();if(!g)return;const p=g.snap&&findPlay(g.snap.id);
- b.innerHTML=`${miniBug(g)}<div class="gm-sbmsg">${done?`<b>${E(g.last&&g.last.kind=='td'?'TOUCHDOWN!':(g.log[0]||{}).txt||'')}</b><small>Back to the game in a moment…</small>`:`<b>${g.snap&&g.snap.pat?'Two-point try! ':''}Your call: ${E(p?p.n:'')}</b><small>Tap <b>Hike!</b> under the field to run it.</small>`}</div><button data-gm-back class="${done?'acc':''}">${done?'Back to Game':'Change Play'}</button>`}
+ b.innerHTML=`${miniBug(g)}<div class="gm-sbmsg">${done?`<b>${E(g.last&&g.last.kind=='td'?'TOUCHDOWN!':(g.log[0]||{}).txt||'')}</b><small>Back to the game in a moment…</small>`:(g.snap&&g.snap.draw?`<b>${g.snap.pat?'Two-point try! ':''}Draw your play!</b><small>Touch a player and drag your finger to draw his route. Then tap <b>Hike!</b></small>`:`<b>${g.snap&&g.snap.pat?'Two-point try! ':''}Your call: ${E(p?p.n:'')}</b><small>Tap <b>Hike!</b> under the field to run it, or draw it your way.</small>`)}</div>${done?'':g.snap&&g.snap.draw?'<button data-gm-undraw>Use the Play</button>':'<button data-gm-draw>✏️ Draw It</button>'}<button data-gm-back class="${done?'acc':''}">${done?'Back to Game':'Change Play'}</button>`}
 
 /* ---------- styles ---------- */
 const css=document.createElement('style');
@@ -430,8 +458,14 @@ body.gm-snap #gm-snapbar{display:flex;position:fixed;z-index:30;top:calc(8px + e
 .gm-mb img{width:30px;height:30px;object-fit:contain}
 .gm-mb span{font-size:13px;color:var(--mut);font-family:Inter,system-ui,sans-serif;margin:0 4px}
 body.gm-snap #v-play{padding-top:78px}
-body.gm-snap #v-play .vh,body.gm-snap #v-play .pb>.card,body.gm-snap #fourth,body.gm-snap #newDrv,body.gm-snap #reset,body.gm-snap #toGame,body.gm-snap #addTD{display:none!important}
+body.gm-snap #v-play .vh,body.gm-snap:not(.editing) #v-play .pb>.card,body.gm-snap #eSave,body.gm-snap #eCancel,body.gm-snap #eName,body.gm-snap label:has(#eName),body.gm-snap #fourth,body.gm-snap #newDrv,body.gm-snap #reset,body.gm-snap #toGame,body.gm-snap #addTD{display:none!important}
 body.gm-snap #v-play .pb{grid-template-columns:minmax(0,1fr)!important;max-width:760px;margin:0 auto}
+/* in a game the pen draws his play, not ink: the telestrator steps aside */
+body.gm-snap .sb-tctl,body.gm-snap .sb-tele{display:none!important}
+.gm-fdraw{display:none}
+body.gm-snap .gm-fdraw{display:flex;position:absolute;top:10px;right:10px;z-index:5;align-items:center;gap:6px;min-height:52px;padding:0 18px;border-radius:14px;font-weight:800;font-size:17px;background:#111a;border:1px solid #fff4;color:#fff}
+body.gm-snap.editing .gm-fdraw{background:var(--acc);color:var(--acct)}
+body.gm-snap .gm-fdraw.hide{display:none}
 @media(max-width:620px){#gm-snapbar .gm-mb{display:none}}
 /* season */
 .gm-sched{display:grid;gap:8px}
@@ -586,7 +620,7 @@ function pickerHTML(g){const all=myPlays(),pat=g.ph=='pat2';
  <div class="gm-chips"><button data-gm="pf" data-k="f" data-v="all" aria-pressed="${pf.f=='all'}">All Formations</button>${forms.map(f=>`<button data-gm="pf" data-k="f" data-v="${E(f)}" aria-pressed="${pf.f==f}">${E(FF[f].name)} ${E(FF[f].pers||'')}</button>`).join('')}${all.some(p=>p.mine)?`<button data-gm="pf" data-k="f" data-v="mine" aria-pressed="${pf.f=='mine'}">My Plays</button>`:''}</div>
  <div class="seg" style="margin-bottom:10px">${[['all','All'],['run','Run'],['pass','Pass']].map(([k,l])=>`<button data-gm="pf" data-k="k" data-v="${k}" aria-pressed="${pf.k==k}">${l}</button>`).join('')}</div>
  <div class="gm-plays">${list.map(p=>`<button class="gm-pc" data-gm="sel" data-v="${E(p.id)}" aria-pressed="${sel==String(p.id)}">${miniPlay(p)}<span class="gm-rt">${p.t=='rpo'?'RPO':p.t=='run'?'RUN':'PASS'}</span>${rec&&rec.id==p.id?'<span class="gm-star">COACH</span>':''}<b>${E(p.n)}</b><small>${E(FF[p.f].name)}${p.desc?' · '+E(p.desc):''}</small></button>`).join('')||'<p class="mut">No plays here. Try another formation.</p>'}</div>
- <div class="gm-go"><button class="acc gm-btn gm-big" data-gm="field" ${sp?'':'disabled'}>${sp?`Run “${E(sp.n)}” on the Field!`:'Pick a Play'}</button><button class="gm-btn" data-gm="quick" ${sp?'':'disabled'}>Quick Snap</button></div>`}
+ <div class="gm-go"><button class="acc gm-btn gm-big" data-gm="field" ${sp?'':'disabled'}>${sp?`Run “${E(sp.n)}” on the Field!`:'Pick a Play'}</button><button class="gm-btn" data-gm="quick" ${sp?'':'disabled'}>Quick Snap</button><button class="gm-btn gm-draw" data-gm="draw">✏️ ${sp?'Change It: Draw':'Draw My Own'}</button></div>`}
 function finalHTML(g){const w=g.win,t=w=='cpu'?g.t.cpu:g.t.me,top=topPlayer(g,'me');
  const se=g.season&&SE();
  return `<div class="gm-final" style="--tp:${PC(t)}"><h2>${w=='me'?'VICTORY!':w=='cpu'?'Final':'A Tie Game!'}</h2><div class="gm-fs">${img(g.t.me,160)}${g.sc.me} – ${g.sc.cpu}${img(g.t.cpu,160)}</div><p style="font-size:18px;margin:0">${w=='me'?`The ${E(TN(g.t.me))} win! What a game, Coach!`:w=='cpu'?`The ${E(TN(g.t.cpu))} win this time. Every great coach learns from a loss. Try again!`:'Nobody wins, nobody loses. What a battle!'}</p></div>
@@ -613,6 +647,7 @@ root.addEventListener('click',e=>{const b=e.target.closest('[data-gm]');if(!b||b
   case 'pf':pf[b.dataset.k]=v;return render();
   case 'sel':sel=v;return render();
   case 'field':{const p=findPlay(sel);if(p)snapField(p);return}
+  case 'draw':{const g=G(),p=findPlay(sel)||coachPlay(myPlays())||myPlays()[0];if(p)snapField(p,true);return}
   case 'quick':{const p=findPlay(sel);if(p)snapQuick(p);return}
   case 'cov':return snapCpu(v);
   case 'to':return myTimeout();
@@ -759,5 +794,5 @@ function seasonClick(a,v){const se=SE();
 
 /* ---------- boot: undo a field snap that a reload interrupted ---------- */
 (function(){const g=G();if(g&&g.snap){const s=S(),sv=g.snap.saved;if(sv){s.team=sv.team;if(!g.snap.done){s.mode=sv.mode;s.drive={...sv.drive}}}g.snap=null;save()}})();
-window.__gm={G,SE,newGame,simToEnd,resolve,apply,standings,seeds,buildSchedule,render,doKick,snapCpu,snapQuick,myFourth,simToMyBall,advance,set tab(v){tab=v},get tab(){return tab},set stab(v){stab=v}};
+window.__gm={TEST,fieldRes,G,SE,GS,newGame,simToEnd,simToEnd0,snapField,myPlays,findPlay,cpuCov,coachPlay,coachCov,cpuPlay,fitv,resolve,apply,standings,seeds,buildSchedule,render,doKick,snapCpu,snapQuick,myFourth,simToMyBall,advance,set tab(v){tab=v},get tab(){return tab},set stab(v){stab=v}};
 })();
