@@ -148,14 +148,14 @@ function tick(sec){const g=G(),c0=g.clock;g.clock=Math.max(0,c0-sec);
 /* before every snap: CPU timeouts, the runoff, the two-minute warning. false = no snap this time. */
 function preSnap(){const g=G();if(g.ph!='snap'&&g.ph!='pat2')return true;if(g.ph=='pat2')return true;
  const late=(g.q==2||g.q>=4)&&g.clock<=120;
- if(g.run>0&&late&&g.to.cpu>0&&(g.sc.cpu<g.sc.me||(g.q==2&&g.pos=='cpu'))&&g.diff!='rookie'&&g.q>=2){g.to.cpu--;g.run=0;log(`${TN(g.t.cpu)} call a timeout to stop the clock.`,{side:'cpu'});toast(`<b>Timeout, ${E(TN(g.t.cpu))}</b>`)}
+ if(g.run>0&&late&&g.to.cpu>0&&(g.sc.cpu<g.sc.me||(g.q==2&&g.pos=='cpu'))&&g.diff!='rookie'&&g.q>=2){g.to.cpu--;g.run=0;log(`Timeout, ${TN(g.t.cpu)}! They stop the clock at ${clk(g.clock)}.`,{side:'cpu',k:'to'});toast(`<b>Timeout, ${E(TN(g.t.cpu))}</b>`);say(`Timeout, ${TN(g.t.cpu)}.`)}
  if(g.run>0){const c0=g.clock;
   if((g.q==2||g.q==4)&&!g.warned[g.q]&&c0>120&&c0-g.run<=120){g.clock=120;g.run=0;g.warned[g.q]=1;log('Two-minute warning! The clock stops.',{k:'warn'});toast('<b>Two-Minute Warning</b>');sfx('whistle');persist();return false}
   g.clock=Math.max(0,c0-g.run);g.run=0;if(g.clock<=0){log('The clock runs out.',{k:'warn'});endQuarter();persist();return false}}
  return true}
 function endQuarter(){const g=G();
  if(g.q==1||g.q==3){log(`End of the ${ORD(g.q)} quarter. ${TN(g.t.me)} ${g.sc.me}, ${TN(g.t.cpu)} ${g.sc.cpu}.`,{k:'q'});g.q++;g.clock=g.qlen;g.run=0;toast(`<b>End of the ${ORD(g.q-1)} Quarter</b>`);return}
- if(g.q==2){log(`Halftime! ${TN(g.t.me)} ${g.sc.me}, ${TN(g.t.cpu)} ${g.sc.cpu}.`,{k:'q'});g.q=3;g.clock=g.qlen;g.run=0;g.ph='half';g.kick=other(g.recv2);g.go4=false;sfx('horn');return}
+ if(g.q==2){log(`Halftime! ${TN(g.t.me)} ${g.sc.me}, ${TN(g.t.cpu)} ${g.sc.cpu}. Each team gets 3 timeouts again.`,{k:'q'});g.q=3;g.clock=g.qlen;g.run=0;g.ph='half';g.to={me:3,cpu:3};g.kick=other(g.recv2);g.go4=false;sfx('horn');return}
  if(g.sc.me!=g.sc.cpu){finalize();return}
  if(g.q==4||g.po){g.q++;g.clock=g.qlen;g.run=0;g.ot=true;g.to={me:2,cpu:2};g.ph='toss';g.go4=false;log(g.q==5?'Tied after four quarters! We are going to OVERTIME. First team to score wins!':'Still tied! Another overtime period.',{k:'q',big:true});toast('<b>Overtime!</b>');sfx('roar');return}
  finalize()}
@@ -292,7 +292,13 @@ function doToss(call,quiet){const g=G();const side=R()<.5?'heads':'tails';const 
  if(win){g.ph='tossWin';return persist()}
  log(`${TN(g.t.cpu)} defer. ${TN(g.t.me)} will get the ball first!`,{side:'cpu'});g.kick='cpu';g.recv2='cpu';g.ph='kick';persist()}
 function tossChoice(c){const g=G();if(c=='recv'){g.kick='cpu';g.recv2='cpu';log(`${TN(g.t.me)} choose to receive.`,{side:'me'})}else{g.kick='me';g.recv2='me';log(`${TN(g.t.me)} choose to kick off. You get the ball first in the 2nd half.`,{side:'me'})}g.ph='kick';persist()}
-function myTimeout(){const g=G();if(g.to.me<=0||g.run<=0)return;g.to.me--;g.run=0;log(`${TN(g.t.me)} call a timeout! The clock stops.`,{side:'me'});toast(`<b>Timeout!</b> ${g.to.me} left`);sfx('whistle');after()}
+/* his timeout: legal between plays on offense or defense. It stops the clock, saving the seconds
+   that would run off before the next snap. If the clock is already stopped it is not used up. */
+function myTimeout(){const g=G();if(!g||g.ph!='snap'||g.to.me<=0)return;
+ if(g.run<=0){toast('The clock is already stopped. Save your timeout for later, Coach!');say('The clock is already stopped. Save your timeout for later.');return}
+ const saved=g.run;g.to.me--;g.run=0;const team=TN(g.t.me);
+ log(`Timeout, ${team}! The clock stops at ${clk(g.clock)}. That saved ${saved} seconds.`,{side:'me',k:'to'});
+ toast(`<b>Timeout, ${E(team)}!</b> ${g.to.me} left this half`);say(`Timeout, ${team}!`);sfx('whistle');after()}
 function finalize(){const g=G();if(g.ph=='final'&&g.xp)return;g.ph='final';g.run=0;
  const w=g.sc.me>g.sc.cpu?'me':g.sc.me<g.sc.cpu?'cpu':'tie';g.win=w;
  log(`FINAL: ${TN(g.t.me)} ${g.sc.me}, ${TN(g.t.cpu)} ${g.sc.cpu}. ${w=='me'?`The ${TN(g.t.me)} WIN!`:w=='cpu'?`The ${TN(g.t.cpu)} win this one.`:'It ends in a tie!'}`,{side:w=='cpu'?'cpu':'me',big:true,k:'final'});
@@ -584,7 +590,7 @@ function setupHTML(){const s=S(),me=setup.me??s.team??28,cp=setup.cpu;
  ${hist.length?`<div class="gm-card"><h3 class="gm-h3" style="margin-top:0">Recent Games</h3><div class="gm-around">${hist.map(h=>`<div>${img(h.me,48)}<span class="${h.sm>h.sc?'w':'l'}">${h.sm}</span> – <span class="${h.sc>h.sm?'w':'l'}">${h.sc}</span>${img(h.cpu,48)}<small class="mut">${h.sm>h.sc?'W':h.sm<h.sc?'L':'T'}</small></div>`).join('')}</div></div>`:''}`}
 function gameHTML(g){
  const lb=lastBig(g),last=lb?`<div class="gm-last${lb.td?' td':''}">${E(lb.h)}</div><p class="gm-lastt">${E(lb.t)}</p>`:'';
- const tools=g.ph=='final'?'':`<div class="gm-tools">${g.ph=='snap'?`<button data-gm="to" ${g.to.me>0&&g.run>0?'':'disabled'}>Timeout (${g.to.me} left)</button>`:''}${g.pos=='cpu'&&(g.ph=='snap'||g.ph=='pat')||g.ph=='kick'&&g.kick=='cpu'?`<button data-gm="simball">Sim to My Ball</button>`:''}<button data-gm="simend">Sim to the End</button><button data-gm="quit" class="ghost">Quit Game</button></div>`;
+ const tools=g.ph=='final'?'':`<div class="gm-tools">${g.ph=='snap'?`<button data-gm="to" ${g.to.me>0?'':'disabled'}>Timeout (${g.to.me} left)</button>`:''}${g.pos=='cpu'&&(g.ph=='snap'||g.ph=='pat')||g.ph=='kick'&&g.kick=='cpu'?`<button data-gm="simball">Sim to My Ball</button>`:''}<button data-gm="simend">Sim to the End</button><button data-gm="quit" class="ghost">Quit Game</button></div>`;
  return `${bug(g)}<div class="gm-field">${fieldSVG(g)}</div><div class="gm-card" id="gm-panel">${last}${panelHTML(g)}</div>${tools}<div class="gm-card"><h3 class="gm-h3" style="margin-top:0">Play-by-Play</h3>${feedHTML(g)}</div>`}
 function lastBig(g){const es=g.log.filter(l=>l.id>(g.mark||0)).reverse();if(!es.length||g.ph=='final')return null;const ks=es.map(l=>l.k),has=k=>ks.includes(k);
  const pl=es.filter(l=>['tackle','oob','down'].includes(l.k)).pop();let h='';
@@ -794,5 +800,5 @@ function seasonClick(a,v){const se=SE();
 
 /* ---------- boot: undo a field snap that a reload interrupted ---------- */
 (function(){const g=G();if(g&&g.snap){const s=S(),sv=g.snap.saved;if(sv){s.team=sv.team;if(!g.snap.done){s.mode=sv.mode;s.drive={...sv.drive}}}g.snap=null;save()}})();
-window.__gm={TEST,fieldRes,G,SE,GS,newGame,simToEnd,simToEnd0,snapField,myPlays,findPlay,cpuCov,coachPlay,coachCov,cpuPlay,fitv,resolve,apply,standings,seeds,buildSchedule,render,doKick,snapCpu,snapQuick,myFourth,simToMyBall,advance,set tab(v){tab=v},get tab(){return tab},set stab(v){stab=v}};
+window.__gm={TEST,fieldRes,endQuarter,myTimeout,G,SE,GS,newGame,simToEnd,simToEnd0,snapField,myPlays,findPlay,cpuCov,coachPlay,coachCov,cpuPlay,fitv,resolve,apply,standings,seeds,buildSchedule,render,doKick,snapCpu,snapQuick,myFourth,simToMyBall,advance,set tab(v){tab=v},get tab(){return tab},set stab(v){stab=v}};
 })();

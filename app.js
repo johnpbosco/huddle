@@ -85,16 +85,17 @@ function formSheet(f){const F=FORMS[f];sheet(`<h2>${F.name} · ${F.pers} personn
 const svg=$('#field');
 let cur=PLAYS[0],sim=null,running=false,editing=false,ep=null,slow=false,tool='draw',sel=null,forceCov=null;
 const fview=()=>S.mode=='drive'?S.drive:{ytg:30,down:1,dist:10};
+const CAM={y:0,ty:0,b0:null,b1:null,spot:null,raf:0};
 function buildTurf(){
- const g=$('#turf');g.innerHTML='';const v=fview(),gy=L-v.ytg*10,own=gy+1000;
- for(let k=Math.floor(-gy/50)-1;k<=Math.ceil((H-gy)/50)+1;k++){const y=gy+k*50,yd=k*5;if(yd<0||yd>=100)continue;el('rect',{x:0,y,width:W,height:50,fill:k%2?'#1d5a2e':'#226433'},g)}
- if(gy-100>0)el('rect',{x:0,y:0,width:W,height:gy-100,fill:'#0c1a12'},g);
- if(gy>-100){el('rect',{x:0,y:gy-100,width:W,height:100,style:'fill:var(--p)'},g);const t=el('text',{x:W/2,y:gy-32,'text-anchor':'middle','font-family':'Barlow Condensed,sans-serif','font-weight':800,'font-size':54,'letter-spacing':10,style:'fill:var(--acc2)'},g);t.textContent=tn(S.team).toUpperCase()}
- if(own<H+100)el('rect',{x:0,y:own,width:W,height:100,fill:'#14301f'},g);
- for(let k=0;k<=20;k++){const y=gy+k*50;if(y<-5||y>H+5)continue;el('line',{x1:0,x2:W,y1:y,y2:y,stroke:'#fff','stroke-width':k==0||k==20?5:2,opacity:.8},g);
+ const g=$('#turf');g.innerHTML='';const v=fview(),gy=L-v.ytg*10,own=gy+1000,y0=CAM.y-260,y1=CAM.y+H+260;CAM.b0=y0;CAM.b1=y1;
+ for(let k=Math.floor((y0-gy)/50)-1;k<=Math.ceil((y1-gy)/50)+1;k++){const y=gy+k*50,yd=k*5;if(yd<0||yd>=100)continue;el('rect',{x:0,y,width:W,height:50,fill:k%2?'#1d5a2e':'#226433'},g)}
+ if(gy-100>y0)el('rect',{x:0,y:y0,width:W,height:gy-100-y0,fill:'#0c1a12'},g);
+ if(gy>y0-100){el('rect',{x:0,y:gy-100,width:W,height:100,style:'fill:var(--p)'},g);const t=el('text',{x:W/2,y:gy-32,'text-anchor':'middle','font-family':'Barlow Condensed,sans-serif','font-weight':800,'font-size':54,'letter-spacing':10,style:'fill:var(--acc2)'},g);t.textContent=tn(S.team).toUpperCase()}
+ if(own<y1+100)el('rect',{x:0,y:own,width:W,height:100,fill:'#14301f'},g);
+ for(let k=0;k<=20;k++){const y=gy+k*50;if(y<y0||y>y1)continue;el('line',{x1:0,x2:W,y1:y,y2:y,stroke:'#fff','stroke-width':k==0||k==20?5:2,opacity:.8},g);
   if(k%2==0&&k>0&&k<20)for(const x of [34,W-34]){const n=el('text',{x,y:y+9,'text-anchor':'middle','font-family':'Barlow Condensed,sans-serif','font-weight':700,'font-size':26,fill:'#fff',opacity:.6},g);n.textContent=Math.min(k*5,100-k*5)}}
- for(let y=Math.max(gy,0)+((L-Math.max(gy,0))%10);y<Math.min(own,H);y+=10)for(const x of [2,208,317,W-10])el('line',{x1:x,x2:x+8,y1:y,y2:y,stroke:'#fff','stroke-width':1.5,opacity:.5},g);
- const mid=gy+500;if(mid>-60&&mid<H+60)el('image',{href:logoUrl(S.team,200),x:W/2-55,y:mid-55,width:110,height:110,opacity:.5},g);
+ for(let y=Math.max(gy,y0)+((L-Math.max(gy,y0))%10);y<Math.min(own,y1);y+=10)for(const x of [2,208,317,W-10])el('line',{x1:x,x2:x+8,y1:y,y2:y,stroke:'#fff','stroke-width':1.5,opacity:.5},g);
+ const mid=gy+500;if(mid>y0-60&&mid<y1+60)el('image',{href:logoUrl(S.team,200),x:W/2-55,y:mid-55,width:110,height:110,opacity:.5},g);
  el('line',{x1:0,x2:W,y1:L,y2:L,stroke:'#4f8dff','stroke-width':3},g);
  const fd=L-v.dist*10;if(fd>gy+2)el('line',{x1:0,x2:W,y1:fd,y2:fd,stroke:'#ffd84d','stroke-width':3},g);
 }
@@ -201,7 +202,9 @@ function render(){const s=sim;
  if(bs){bs.style.display=shOn?'':'none';if(shOn)bs.setAttribute('transform',`translate(${f1(gx+2)},${f1(gy+3)})`)}}
 let FAST=false;
 function setup(p,cov,force){
- if(!FAST){cancelAnimationFrame(praf);buildTurf()}
+ if(!FAST){cancelAnimationFrame(praf);cancelAnimationFrame(CAM.raf);
+  /* the new line of scrimmage is where the last play ended: shift the view by that much, then ease home */
+  let y=CAM.spot!=null?CAM.y+(L-CAM.spot):(CAM.y<-1?CAM.y:0);CAM.spot=null;y=Math.max(-900,Math.min(0,y));CAM.y=y;CAM.b0=null;svg.setAttribute('viewBox',`0 ${y.toFixed(1)} ${W} ${H}`);buildTurf();if(y<-.5)setTimeout(camHome,0)}
  const F={...FORMS[p.f].p,...(p.pos||{})},off={};
  for(const k in F){const [x,dy]=F[k];off[k]={k,x,y:L+dy,sx:x,sy:L+dy,path:(p.r[k]||[]).map(a=>[a[0],L+a[1],a[2]]),sp:SPEED[k],vx:0,vy:0,wt:0}}
  const ol=[222,244,266,288,310].map(x=>({x,y:L+12}));
@@ -230,7 +233,21 @@ function paint(){
  s.bsh=el('ellipse',{rx:6,ry:3.4,fill:'#000',opacity:.3},B);s.ball=el('g',{},B);el('path',{d:'M-8 0Q0-5.6 8 0Q0 5.6-8 0Z',fill:'#8b4513',stroke:'#3d1f08','stroke-width':1.1},s.ball);el('path',{d:'M-5.2-2.3v4.6M5.2-2.3v4.6M-2.6 0h5.2M-1.3-1.1v2.2M0-1.1v2.2M1.3-1.1v2.2',stroke:'#fff','stroke-width':.9,fill:'none'},s.ball);
 }
 let praf=0;
-function draw(dt){animate(dt||0);render()}
+function draw(dt){animate(dt||0);camFollow(dt||0);render()}
+/* ---------- camera: the field's viewBox follows the ball ----------
+   Before the snap it sits on the line of scrimmage (the drawing view). During the play it keeps the
+   ball about 42% down from the top, leads a pass toward where it will be caught, and shows the end
+   zone on a touchdown. Turf is drawn for a band around the view and rebuilt when the view nears its edge.
+   svgPt uses getScreenCTM, so drawing still maps correctly wherever the view is. */
+function camSet(y){CAM.y=y;svg.setAttribute('viewBox',`0 ${y.toFixed(1)} ${W} ${H}`);if(CAM.b0==null||y<CAM.b0+40||y+H>CAM.b1-40)buildTurf()}
+function camTarget(){const s=sim;if(!s||(s.t<=0&&!s.done))return 0;let by;
+ if(s.air){const a=s.air,k=clamp01(a.k),y=a.fy+(a.ty-a.fy)*k;by=y+(a.ty-y)*.35}
+ else{const fx=s.fx,h=fx&&fx.kind=='int'?fx.d:(s.ballAt?{y:s.ballAt[1]}:(s.carrier||s.off.QB));by=h?h.y:L}
+ let ty=by-H*.42;if(s.fx&&s.fx.kind=='td')ty=Math.min(ty,s.goal-130);
+ return Math.max(s.goal-160,Math.min(0,ty))}
+function camFollow(dt){if(FAST||!sim)return;CAM.ty=camTarget();if(dt<=0)return;const d=CAM.ty-CAM.y;if(Math.abs(d)<.3)return;camSet(CAM.y+d*Math.min(1,dt*3.2))}
+/* ease back to the line of scrimmage after a play (setup moved the field under the camera) */
+function camHome(){cancelAnimationFrame(CAM.raf);let lt=performance.now();const f=ts=>{if(running)return;const dt=Math.min(.05,Math.max(0,ts-lt)/1000);lt=ts;const y=CAM.y*(1-Math.min(1,dt*4));if(Math.abs(y)<.5){camSet(0);return}camSet(y);CAM.raf=requestAnimationFrame(f)};CAM.raf=requestAnimationFrame(f)}
 
 function move(p,dt,carry){if(p.wt>0){p.wt-=dt;return}let d=p.sp*dt;
  while(d>0&&p.path.length){const [tx,ty,w]=p.path[0],dx=tx-p.x,dy=ty-p.y,l=Math.hypot(dx,dy);if(l<=d){p.x=tx;p.y=ty;d-=l;p.path.shift();if(w){p.wt=w;return}}else{p.x+=dx/l*d;p.y+=dy/l*d;p.vx=dx/l;p.vy=dy/l;d=0}}
@@ -270,7 +287,7 @@ const ballOn=y=>y>50?`own ${100-y}`:y<50?`opponent ${y}`:'50';
 function finish(kind,d){const s=sim;if(s.done)return;s.done=true;
  if(FAST){const cy=kind=='td'?s.goal:(kind=='inc'||kind=='int')?L:(kind=='sack'?s.off.QB:(s.carrier||s.off.QB)).y;s.res={kind,yds:Math.round((L-cy)/10)};return}
  const p=s.play,c=kind=='inc'||kind=='int'?s.off[p.t=='rpo'?p.alt:p.to]:(kind=='sack'?s.off.QB:(s.carrier||s.off.QB)),q=N('QB'),who=N(c.k);
- s.fx={kind,t0:s.vt,d,c,r:c};
+ s.fx={kind,t0:s.vt,d,c,r:c};CAM.spot=S.mode=='drive'&&!editing&&kind!='td'&&kind!='int'?(kind=='inc'?L:(kind=='sack'?s.off.QB:c).y):null;
  const y=kind=='td'?s.goal:(kind=='inc'||kind=='int')?L:c.y,yds=Math.round((L-y)/10),v=fview(),left=v.ytg-yds;
  const spot=left<=0?'goal line':`${ballOn(left)} yard line`,gain=yds>0?`Gain of ${yds}.`:yds==0?'No gain.':`Loss of ${-yds}.`;
  const passed=p.t=='pass'||(p.t=='rpo'&&s.rpo=='pass');
@@ -316,7 +333,7 @@ function fourthDown(){const d=S.drive,need=S.mode=='drive'&&d.down==4&&!editing;
  $('#d4p').onclick=()=>{toast('Punt! Your defense holds. Ball back at your 25.');if(adv=='punt')addXP(5,'Smart 4th-down call');newDrive();save();renderDrive();setup(cur,pickCov());$('#res').hidden=true}}
 let raf=0,lt=0;
 function loop(ts){const dt=Math.min(.05,(ts-lt)/1000)*(slow?.45:1);lt=ts;const n=Math.max(1,Math.ceil(dt*120));for(let i=0;i<n&&!sim.done;i++)step(dt/n);draw(dt);if(!sim.done)raf=requestAnimationFrame(loop);else{running=false;post()}}
-function post(){const s=sim;let pl=performance.now();cancelAnimationFrame(praf);const f=ts=>{if(sim!==s||running)return;const dt=Math.min(.05,Math.max(0,ts-pl)/1000)*(slow?.45:1);pl=ts;draw(dt);if(s.fx&&s.vt-s.fx.t0<1.5)praf=requestAnimationFrame(f)};praf=requestAnimationFrame(f)}
+function post(){const s=sim;let pl=performance.now();cancelAnimationFrame(praf);const f=ts=>{if(sim!==s||running)return;const dt=Math.min(.05,Math.max(0,ts-pl)/1000)*(slow?.45:1);pl=ts;draw(dt);if((s.fx&&s.vt-s.fx.t0<1.5)||Math.abs(CAM.ty-CAM.y)>1)praf=requestAnimationFrame(f)};praf=requestAnimationFrame(f)}
 function pickCov(){if(forceCov)return forceCov;if(S.level<2)return null;if(S.level>=3&&S.def!='rand')return S.def;const o=S.level>=3?['c2','c3','c4','man','blitz']:['c2','c3','man'];return o[Math.random()*o.length|0]}
 /* a drawn play runs with no defense in Practice; in a game (forceCov set by the game) it runs against the game's call */
 function run(){audio();whistle();if(running)cancelAnimationFrame(raf);const p=editing?prep(ep):cur;setup(p,editing?forceCov:pickCov(),editing&&!!forceCov);forceCov=null;$('#res').hidden=true;running=true;lt=performance.now();raf=requestAnimationFrame(loop)}
@@ -626,7 +643,7 @@ function theme(){const i=S.team,[c,n,p,s]=TEAMS[i],r=document.documentElement.st
  r.setProperty('--p',p);r.setProperty('--s',s);r.setProperty('--acc',a);r.setProperty('--acct',txt(a));r.setProperty('--acc2',a==p?'#ffffff':a);r.setProperty('--pt',txt(p));
  renderTeam();renderHome();if(sim){buildTurf();paint();draw()}renderCoach(cur)}
 let view='home';
-function show(v){view=v;$$('.view').forEach(x=>x.hidden=x.id!='v-'+v);$$('.side button').forEach(b=>b.setAttribute('aria-current',b.dataset.v==v));if(v=='games')renderGames();if(v=='school')renderSchool();if(v=='home')renderHome();if(v=='play'){renderDrive();renderCall()}const X=VIEWS[v];if(X&&X.onShow)X.onShow(X.el);HUD.emit('view',v);scrollTo(0,0)}
+function show(v){view=v;if(v!='play'&&CAM.y){CAM.spot=null;CAM.y=0;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);CAM.b0=null}$$('.view').forEach(x=>x.hidden=x.id!='v-'+v);$$('.side button').forEach(b=>b.setAttribute('aria-current',b.dataset.v==v));if(v=='games')renderGames();if(v=='school')renderSchool();if(v=='home')renderHome();if(v=='play'){renderDrive();renderCall()}const X=VIEWS[v];if(X&&X.onShow)X.onShow(X.el);HUD.emit('view',v);scrollTo(0,0)}
 $$('.side button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 /* ---------- Live scores ----------
    ESPN's public scoreboard, read straight from the iPad (it allows browser requests).
