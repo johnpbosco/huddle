@@ -18,9 +18,9 @@ async function save(){
  const s=HUD.state(),blob=new Blob([JSON.stringify({app:'huddle',v:3,saved:new Date().toISOString(),state:s})],{type:'application/json'});
  const name=`Huddle backup ${stamp()}.json`,file=new File([blob],name,{type:'application/json'});
  /* On an iPad the share sheet is the natural way to put a file in Files or AirDrop it */
- if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Huddle backup'});HUD.toast('<b>Backup saved</b>');return}catch(e){if(e&&e.name=='AbortError')return}}
+ if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Huddle backup'});HUD.markBackup&&HUD.markBackup();HUD.toast('<b>Backup saved</b>');return}catch(e){if(e&&e.name=='AbortError')return}}
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
- setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);HUD.toast('<b>Backup saved</b>')}
+ setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);HUD.markBackup&&HUD.markBackup();HUD.toast('<b>Backup saved</b>')}
 
 function restore(file){
  const r=new FileReader();
